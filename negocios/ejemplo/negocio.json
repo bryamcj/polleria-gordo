@@ -1,4 +1,5 @@
 {
+  "mesas": 12,
   "nombre": "Pollería de Ejemplo",
   "logo": "logo.svg",
   "altLogo": "Logo de ejemplo",

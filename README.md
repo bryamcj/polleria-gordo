@@ -1,8 +1,8 @@
 # Pedidos y caja para pollerías
 
-Demostración reutilizable: pedidos, pagos de ejemplo, cruce pago–pedido confirmado por una persona y resumen.
+Demostración reutilizable: pedidos, pagos de ejemplo, cruce pago–pedido automático cuando hay un solo candidato (con opción de deshacer) y resumen.
 
-**Estado:** prototipo. No tiene usuarios, no guarda historial y no lee pagos reales. No usar en producción.
+**Estado:** prototipo. No tiene usuarios, y el receptor en la nube (`nube/`) está en pruebas. No usar en producción.
 
 ## Uso (Node.js, sin dependencias)
 
@@ -14,9 +14,13 @@ Demostración reutilizable: pedidos, pagos de ejemplo, cruce pago–pedido confi
 
 ## Tu negocio
 
-Copia `negocios/ejemplo` fuera del repositorio y edita `negocio.json` (nombre, logo, colores, teléfono, carta). `precio: null` significa "sin precio". Completa `codigoFuente` con la dirección `https` de tu código: la AGPL pide ofrecerlo a quienes usan por red una versión modificada.
+Copia `negocios/ejemplo` fuera del repositorio y edita `negocio.json` (nombre, logo, colores, teléfono, carta). `mesas` es el número de mesas (12 si falta). `precio: null` significa "sin precio". Completa `codigoFuente` con la dirección `https` de tu código: la AGPL pide ofrecerlo a quienes usan por red una versión modificada.
 
 Nunca subas ventas, datos de clientes ni claves.
+
+## Salón, cocina y hoja de cálculo
+
+Incluye mesas, pedidos para llevar y vista de cocina. `hoja/Code.gs` es un script para Google Sheets; el envío desde la app todavía no está implementado.
 
 ## Flujo de trabajo
 

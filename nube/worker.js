@@ -13,14 +13,15 @@ function claveBasica(cabecera) {
   try { const t = atob(cabecera.slice(6)); return t.slice(t.indexOf(':') + 1); } catch { return ''; }
 }
 
-// Solo yapeos recibidos. Del mensaje se guardan nombre y monto; el resto (incluido el código) se descarta.
+// Solo yapeos recibidos. Del mensaje se guardan nombre, monto y código de seguridad; el resto se descarta.
 export function leerAviso(mensaje) {
   const t = String(mensaje || '').replace(/\s+/g, ' ').trim();
   const quien = t.match(/^(?:.*(?:Yape!|Confirmaci[oó]n de [Pp]ago:?))?\s*(.+?) te (?:envi[oó]|yape[oó])/i);
   const monto = t.match(/te (?:envi[oó]|yape[oó]).*?S\/\.?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)/i);
   if (!quien || !monto) return null;
   const n = /,\d{3}/.test(monto[1]) ? monto[1].replace(/,/g, '') : monto[1].replace(',', '.');
-  return { nombre: quien[1].trim(), monto: Number(n) };
+  const codigo = t.match(/c[oó]d(?:\.|igo)? de seguridad es:?\s*(\d{3,6})/i);
+  return { nombre: quien[1].trim(), monto: Number(n), ...(codigo && { codigo: codigo[1] }) };
 }
 
 export default function crearReceptor({ carta, html, crearMotor }) {
@@ -70,7 +71,7 @@ export default function crearReceptor({ carta, html, crearMotor }) {
         }
         const accion = url.pathname.startsWith('/api/') && url.pathname.slice(5);
         const origen = req.headers.get('Origin');
-        if (req.method === 'POST' && ['senal', 'pago', 'pedido', 'asociar', 'ajeno'].includes(accion) && esJson && (!origen || origen === url.origin)) {
+        if (req.method === 'POST' && ['senal', 'pago', 'pedido', 'asociar', 'ajeno', 'deshacer', 'cobrar', 'efectivo', 'cocina', 'anular'].includes(accion) && esJson && (!origen || origen === url.origin)) {
           await aplicar(env.DB, accion, await leerCuerpo());
           return new Response(null, { status: 204 });
         }

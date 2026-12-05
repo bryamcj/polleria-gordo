@@ -10,9 +10,12 @@
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,sans-serif; background:var(--fondo); color:var(--texto); }
   main { max-width:640px; margin:auto; padding:12px; }
-  nav { display:flex; gap:6px; margin-bottom:10px; }
+  nav { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; position:sticky; top:0; z-index:5; background:var(--fondo); padding:8px 0; margin-bottom:4px; }
   button { font:inherit; padding:12px; border:1px solid #ddd; border-radius:10px; background:var(--tarjeta); color:var(--texto); cursor:pointer; }
-  nav button { flex:1; font-size:14px; }
+  nav button { position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 2px; border:2px solid var(--oscuro); border-radius:14px; font-family:var(--titulo); font-size:20px; letter-spacing:.5px; font-weight:700; }
+  nav button svg { width:44px; height:44px; }
+  nav button.on { border-color:var(--rojo); box-shadow:0 4px 10px #0003; }
+  nav button[data-n]:not([data-n=""])::after { content:attr(data-n); position:absolute; top:-7px; right:-4px; min-width:24px; height:24px; padding:0 6px; border-radius:12px; background:var(--amarillo); color:var(--oscuro); border:2px solid #fff; font:700 13px/20px system-ui,sans-serif; }
   button.on, button.principal { background:var(--rojo); border-color:var(--rojo); color:#fff; }
   .card { background:var(--tarjeta); border-radius:12px; padding:12px; margin-bottom:10px; box-shadow:0 1px 3px #0001; }
   .fila { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; }
@@ -20,55 +23,84 @@
   .suave { color:var(--suave); font-size:13px; }
   .estado { color:#fff; border-radius:10px; padding:10px; margin-bottom:10px; background:var(--rojo); }
   .estado.ok { background:var(--verde); }
+  select { font:inherit; width:100%; padding:12px; margin:4px 0 4px; border:1px solid #ccc; border-radius:10px; background:#fff; }
   input { font:inherit; width:100%; padding:12px; margin:4px 0 10px; border:1px solid #ccc; border-radius:10px; }
   h2 { font-size:16px; margin:4px 0 8px; }
   .ancho { width:100%; margin-top:6px; }
   header { background:var(--oscuro); color:#fff; display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px; }
   footer { text-align:center; padding:12px; }
   header .g { height:44px; }
+  header { position:relative; }
+  #sonido { position:absolute; right:10px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:6px; padding:8px 4px; background:none; border:0; color:#fff; }
+  #sonido svg { width:20px; height:20px; }
+  #sonido i { position:relative; width:38px; height:22px; border-radius:11px; background:#ffffff40; transition:background .2s; }
+  #sonido i::after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .2s; }
+  #sonido[aria-checked=true] i { background:var(--verde); }
+  #sonido[aria-checked=true] i::after { left:19px; }
+  #sonido[aria-checked=true] .mudo, #sonido[aria-checked=false] .ondas { display:none; }
   h2, .monto, .chips button { font-family:var(--titulo); letter-spacing:.5px; }
   h2 { font-size:22px; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; padding:6px 0; }
   .chips button { white-space:nowrap; padding:8px 12px; font-size:17px; }
   .chips button.on { background:var(--oscuro); border-color:var(--oscuro); color:#fff; }
+  .mesas { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .mesas button { padding:8px 2px; min-height:62px; font-family:var(--titulo); font-size:22px; letter-spacing:.5px; }
+  .mesas small { display:block; font-family:system-ui,sans-serif; font-size:11px; letter-spacing:0; }
+  .mesas .ocupada { background:var(--amarillo); border-color:var(--amarillo); color:var(--oscuro); }
+  .mesas .servida { background:var(--verde); border-color:var(--verde); color:#fff; }
+  .mesas .elegida { outline:3px solid var(--oscuro); outline-offset:1px; }
+  .mesas .llevar { grid-column:1 / -1; min-height:48px; }
+  .comanda { border-left:6px solid var(--amarillo); }
+  .comanda.listo { border-left-color:var(--verde); }
+  .comanda ul { margin:6px 0; padding-left:18px; font-size:19px; }
+  .botones { display:flex; gap:6px; } .botones button { flex:1; }
+  summary { cursor:pointer; padding:10px 0; }
   .pendiente { background:var(--amarillo); color:var(--oscuro); border-radius:6px; padding:2px 8px; font-size:13px; white-space:nowrap; }
 </style>
 </head>
 <body>
-<header><img class="g" id="logo" alt=""><div id="negocio"></div></header>
+<header><img class="g" id="logo" alt=""><div id="negocio"></div><button id="sonido" role="switch" aria-checked="false" aria-label="Sonido y voz"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/><path class="mudo" d="M17 9l5 6M22 9l-5 6"/></svg><i></i></button></header>
 <main>
   <div class="card suave" id="demo" hidden>Demostración: los pagos son de ejemplo, cada equipo ve solo lo suyo y se borra al recargar.</div>
   <div id="aviso" class="estado" role="alert" hidden></div>
   <nav>
-    <button data-v="cobros">Celular de cobros</button>
-    <button data-v="local" class="on">Local</button>
-    <button data-v="resumen">Resumen</button>
+    <button data-v="local" class="on"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(3 0) scale(.95)"><path fill="currentColor" d="M27 4c7 0 12 5 11 11-1 6-8 10-14 9l-4 4-5-5 4-4c-1-7 2-15 8-15z"/><path d="M17 22l-5 5"/><circle cx="9" cy="26" r="2.5" fill="currentColor"/><circle cx="13" cy="31" r="2.5" fill="currentColor"/></g><path d="M4 34h40M10 34v10M38 34v10"/></svg>Salón</button>
+    <button data-v="cocina"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h5M41 20h5"/><path fill="currentColor" d="M7 20c0-8 7-13 16-13 7 0 12 3 13 8l4-4c2-2 5 0 3 3l-4 4c2 1 2 3 0 4l-6 2c-2 5-6 7-11 7C13 31 7 27 7 20z"/><path d="M15 18c2 6 9 7 13 2" stroke="var(--amarillo)"/><path fill="var(--amarillo)" stroke="var(--amarillo)" stroke-width="1.5" d="M7 46c-2-4 0-7 3-10 0 3 1 4 3 5 0-3 2-6 5-8-1 4 2 5 3 8 1-2 2-3 4-4 0 3 2 4 3 5 0-3 2-5 5-7-1 4 6 6 3 11z"/></svg>Cocina</button>
+    <button data-v="cobros"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="24" height="42" rx="5"/><path d="M17 39h8"/><circle cx="33" cy="20" r="12" fill="var(--amarillo)" stroke="var(--amarillo)"/><text x="33" y="25" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="13" fill="#2C2826" stroke="none">S/</text></svg>Cobros</button>
+    <button data-v="resumen"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h30v40l-5-3-5 3-5-3-5 3-5-3-5 3z"/><g transform="translate(14 6) scale(.5)"><path fill="currentColor" d="M27 4c7 0 12 5 11 11-1 6-8 10-14 9l-4 4-5-5 4-4c-1-7 2-15 8-15z"/><path d="M17 22l-5 5"/><circle cx="9" cy="26" r="2.5" fill="currentColor"/><circle cx="13" cy="31" r="2.5" fill="currentColor"/></g><path d="M16 27h16M16 34h16"/></svg>Resumen</button>
   </nav>
   <div id="estado" class="estado">Conectando…</div>
 
   <section id="cobros" hidden>
+    <div class="card" id="ajustes" hidden><label class="suave">Voz de los avisos<select id="voz"></select></label><button class="ancho" id="probar">Escuchar prueba</button></div>
     <div class="card">
-      <h2>Simular Yape (datos de ejemplo)</h2>
-      <label>Nombre<input id="nombre" value="Juan P."></label>
-      <label>Monto (S/)<input id="monto" type="number" inputmode="decimal" step="0.10" value="65"></label>
-      <button class="principal ancho" id="simular">Simular Yape recibido</button>
-    </div>
-    <div class="card">
-      <label><input type="checkbox" id="encendido" style="width:auto"> Este equipo reporta señal como celular de cobros</label>
+      <h2>Pagos recibidos</h2><div id="pagos"></div>
+      <details>
+        <summary class="suave">Simulación y prueba del celular de cobros</summary>
+        <button class="ancho" id="ejemplo" hidden>Probar un pago de ejemplo</button>
+        <label>Nombre<input id="nombre" value="Juan P."></label>
+        <label>Monto (S/)<input id="monto" type="number" inputmode="decimal" step="0.10" value="65"></label>
+        <button class="ancho" id="simular">Simular Yape recibido</button>
+        <p><label class="suave"><input type="checkbox" id="encendido" style="width:auto"> Este equipo reporta señal como celular de cobros</label></p>
+        <div class="suave">Ojo: un pago simulado cuenta como los demás y puede marcar pagada una cuenta.</div>
+      </details>
     </div>
   </section>
 
   <section id="local">
-    <button class="ancho" id="sonido" style="margin:0 0 10px">Activar sonido y voz</button>
-    <div class="card"><h2>Pagos recibidos</h2><div id="pagos"></div><button class="ancho" id="ejemplo" hidden>Probar un pago de ejemplo</button></div>
+    <div class="card"><h2>Mesas</h2><div id="mesas" class="mesas"></div></div>
+    <div class="card" id="cuenta"></div>
     <div class="card">
-      <h2>Nuevo pedido</h2><div class="suave" id="nota"></div><div id="chips" class="chips"></div><div id="carta"></div><div id="detalle" class="suave"></div>
+      <h2 id="titulo-pedido">Nuevo pedido</h2><div class="suave" id="nota"></div><div id="chips" class="chips"></div><div id="carta"></div><div id="detalle" class="suave"></div>
+      <label class="suave">Indicación para cocina (opcional)<input id="indicacion" maxlength="120" placeholder="Ej.: sin ensalada, parte pierna"></label>
       <div class="fila"><strong>Total</strong><span class="monto" id="total">S/ 0.00</span></div>
-      <button class="principal ancho" data-forma="yape">Registrar: paga con Yape</button>
-      <button class="ancho" data-forma="efectivo">Registrar: pagado en efectivo</button>
+      <button class="principal ancho" data-forma="yape">Enviar a cocina</button>
+      <button class="ancho" data-forma="efectivo">Enviar y cobrado en efectivo</button>
     </div>
     <div class="card"><h2>Pedidos</h2><div id="pedidos"></div></div>
   </section>
+
+  <section id="cocina" hidden><div id="comandas"></div></section>
 
   <section id="resumen" hidden><div class="card"><h2>Resumen de esta prueba</h2><div id="cifras"></div></div></section>
 </main>
@@ -81,17 +113,32 @@ const hora = t => new Date(t).toLocaleTimeString('es-PE', { hour:'2-digit', minu
 let datos = null, vistos = null, audio = null;
 const cantidades = {};
 let categoria = NEGOCIO.categoriaInicial;
+const MESAS = NEGOCIO.mesas || 12;
+let destino = 0; // 0 = para llevar
+let comandasVistas = null;
 for (const [k, v] of Object.entries(NEGOCIO.colores || {})) document.documentElement.style.setProperty('--' + k, v);
 document.title = NEGOCIO.nombre;
 $('#logo').src = NEGOCIO.logo; $('#logo').alt = NEGOCIO.altLogo || NEGOCIO.nombre;
+// Icono de la pestaña y de la pantalla de inicio: el mismo logo del encabezado sobre fondo oscuro.
+const dibujo = new Image();
+dibujo.onload = () => {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), L = 180;
+  c.width = c.height = L;
+  x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--oscuro').trim(); x.fillRect(0, 0, L, L);
+  const k = L * .72 / Math.max(dibujo.width, dibujo.height), w = dibujo.width * k, h = dibujo.height * k;
+  x.drawImage(dibujo, (L - w) / 2, (L - h) / 2, w, h);
+  for (const rel of ['icon', 'apple-touch-icon']) { const e = document.createElement('link'); e.rel = rel; e.href = c.toDataURL('image/png'); document.head.append(e); }
+};
+dibujo.src = NEGOCIO.logo;
 $('#negocio').textContent = NEGOCIO.mostrarNombre ? NEGOCIO.nombre : '';
 $('#nota').textContent = NEGOCIO.nota || '';
 $('#telefono').textContent = NEGOCIO.telefono || '';
 if (/^https:/.test(NEGOCIO.codigoFuente || '')) { $('#fuente').href = NEGOCIO.codigoFuente; $('#fuente').hidden = false; }
-function mostrar(t) { const a = $('#aviso'); a.textContent = t; a.hidden = false; a.scrollIntoView({ block:'nearest' }); setTimeout(() => a.hidden = true, 4000); }
+function mostrar(t, ok) { const a = $('#aviso'); a.className = ok ? 'estado ok' : 'estado'; a.textContent = t; a.hidden = false; a.scrollIntoView({ block:'nearest' }); setTimeout(() => a.hidden = true, 4000); }
 
 function el(tag, texto, clase) { const e = document.createElement(tag); if (texto != null) e.textContent = texto; if (clase) e.className = clase; return e; }
 function fila(izq, der) { const f = el('div', null, 'fila'); f.append(izq, der); return f; }
+const quienPago = p => [p.nombre, soles(p.monto), hora(p.hora), p.codigo && 'código ' + p.codigo].filter(Boolean).join(' · ');
 function bloque(titulo, detalle) { const d = el('div'); d.append(el('div', titulo), el('div', detalle, 'suave')); return d; }
 
 const motor = ['servidor', 'nube'].includes(MODO) ? null : crearMotor(NEGOCIO.carta);
@@ -105,11 +152,47 @@ async function enviar(accion, cuerpo = {}) {
   } catch (e) { mostrar(motor ? e.message : 'Sin conexión con el servidor. No se guardó.'); return false; }
 }
 
-function avisar(p) {
-  if (!audio) return;
-  const o = audio.createOscillator(); o.frequency.value = 880; o.connect(audio.destination); o.start(); o.stop(audio.currentTime + .25);
-  if (window.speechSynthesis) { const v = new SpeechSynthesisUtterance(`Yape de ${p.monto} soles, de ${p.nombre}`); v.lang = 'es-PE'; speechSynthesis.speak(v); }
+// Voces del propio equipo: se prefieren las naturales en español; se puede elegir otra.
+const vocesEs = () => (window.speechSynthesis?.getVoices() || []).filter(v => /^es/i.test(v.lang));
+const nota = v => (/natural|neural|premium|enhanced|mejorad|siri/i.test(v.name + v.voiceURI) ? 40 : 0) + (/google/i.test(v.name) ? 20 : 0) + (/es[-_]PE/i.test(v.lang) ? 12 : /es[-_](US|MX|419|CO)/i.test(v.lang) ? 8 : 0) - (/eloquence|eddy|flo|grand|reed|rocko|sandy|shelley|compact/i.test(v.name + v.voiceURI) ? 30 : 0);
+function vozElegida() {
+  const l = vocesEs().sort((a, b) => nota(b) - nota(a));
+  return l.find(v => v.voiceURI === localStorage.getItem('voz')) || l[0];
 }
+function listarVoces() {
+  const s = $('#voz'), l = vocesEs().sort((a, b) => nota(b) - nota(a));
+  s.replaceChildren(...l.map(v => { const o = el('option', v.name + ' (' + v.lang + ')'); o.value = v.voiceURI; return o; }));
+  if (l.length) s.value = vozElegida().voiceURI;
+}
+// Campanilla de tres notas, generada en el equipo (sin archivos de audio).
+function campanilla() {
+  [1046.5, 1318.5, 1568].forEach((f, i) => {
+    const t = audio.currentTime + i * .11;
+    for (const [mult, vol] of [[1, .22], [2.01, .05]]) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = f * mult;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .7);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .72);
+    }
+  });
+}
+function frase(p) {
+  const soles = Math.floor(p.monto), centimos = Math.round((p.monto - soles) * 100);
+  const dinero = (soles === 1 ? 'un sol' : soles + ' soles') + (centimos ? ' con ' + centimos : '');
+  const nombre = String(p.nombre).toLowerCase().split(/s+/).slice(0, 2).map(x => x.charAt(0).toUpperCase() + x.slice(1)).join(' ');
+  return '¡Yape recibido! ' + nombre + ' pagó ' + (soles ? dinero : centimos + ' céntimos') + '.';
+}
+function decir(texto) {
+  if (!audio) return;
+  audio.resume();
+  campanilla();
+  if (!window.speechSynthesis) return;
+  const v = new SpeechSynthesisUtterance(texto), voz = vozElegida();
+  if (voz) v.voice = voz;
+  v.lang = voz?.lang || 'es-PE';
+  setTimeout(() => speechSynthesis.speak(v), 600);
+}
+const avisar = p => decir(frase(p));
 
 function totalActual() { return datos ? datos.carta.reduce((s, p) => s + (cantidades[p.id] || 0) * (p.precio || 0), 0) : 0; }
 
@@ -130,7 +213,63 @@ function pintarCarta() {
   $('#total').textContent = soles(totalActual());
 }
 
+const nombreDestino = q => q.mesa ? 'Mesa ' + q.mesa : 'Para llevar #' + q.id;
+const platos = q => q.lineas.map(l => `${l.cant}× ${l.cat === 'Pollo' ? '' : l.cat + ': '}${l.nombre}`);
+const pagoDe = q => datos.pagos.find(x => x.id === q.pagoId || x.pedidoId === q.id);
+const vigentes = () => datos.pedidos.filter(q => !q.anulado);
+function cuentasPendientes() {
+  const c = new Map();
+  for (const q of vigentes().filter(q => !q.pagado)) {
+    const k = q.mesa ? 'm' + q.mesa : 'p' + q.id, x = c.get(k) || { clave:k, nombre:nombreDestino(q), mesa:q.mesa, pedidos:[], total:0 };
+    x.pedidos.push(q); x.total = Math.round((x.total + q.total) * 100) / 100; c.set(k, x);
+  }
+  return [...c.values()];
+}
+function boton(texto, alTocar, clase) { const b = el('button', texto, clase); b.onclick = alTocar; return b; }
+
+function pintarSalon() {
+  const cuentas = cuentasPendientes();
+  const tarjeta = n => {
+    const c = cuentas.find(x => x.mesa === n);
+    const enCocina = vigentes().some(q => q.mesa === n && q.cocina && q.cocina !== 'entregado');
+    const b = boton(String(n), () => { destino = n; pintar(); }, [c ? 'ocupada' : enCocina ? 'servida' : '', destino === n ? 'elegida' : ''].join(' '));
+    b.append(el('small', c ? soles(c.total) : enCocina ? 'pagada' : 'libre'));
+    return b;
+  };
+  const llevar = cuentas.filter(c => !c.mesa);
+  const b = boton('Para llevar', () => { destino = 0; pintar(); }, ['llevar', llevar.length ? 'ocupada' : '', destino ? '' : 'elegida'].join(' '));
+  if (llevar.length) b.append(el('small', llevar.length + ' por cobrar'));
+  $('#mesas').replaceChildren(...Array.from({ length:MESAS }, (_, i) => tarjeta(i + 1)), b);
+  $('#titulo-pedido').textContent = 'Nuevo pedido · ' + (destino ? 'Mesa ' + destino : 'Para llevar');
+
+  const mostradas = cuentas.filter(c => destino ? c.mesa === destino : !c.mesa);
+  $('#cuenta').hidden = !mostradas.length;
+  $('#cuenta').replaceChildren(...mostradas.flatMap(c => {
+    const botones = el('div', null, 'botones');
+    botones.append(boton('Pidió la cuenta', async () => { if (await enviar('cobrar', { cuenta:c.clave })) mostrar(`${c.nombre}: esperando Yape de ${soles(c.total)}`, true); }), boton('Pagó en efectivo', () => { if (confirm(`¿${c.nombre} pagó ${soles(c.total)} en efectivo?`)) enviar('efectivo', { cuenta:c.clave }); }));
+    return [el('h2', 'Cuenta · ' + c.nombre), ...c.pedidos.map(q => fila(bloque(platos(q).join(', '), hora(q.hora)), el('strong', soles(q.total)))), fila(el('strong', 'Por cobrar'), el('span', soles(c.total), 'monto')), botones];
+  }));
+}
+
+function pintarCocina() {
+  const cola = vigentes().filter(q => q.cocina && q.cocina !== 'entregado');
+  $('#comandas').replaceChildren(...cola.map(q => {
+    const d = el('div', null, q.cocina === 'listo' ? 'card comanda listo' : 'card comanda'), ul = el('ul'), min = Math.max(0, Math.round((datos.ahora - q.hora) / 60000));
+    ul.append(...platos(q).map(t => el('li', t)));
+    d.append(fila(el('h2', nombreDestino(q)), el('span', `${hora(q.hora)} · hace ${min} min`, 'suave')), ul);
+    if (q.nota) d.append(el('div', 'Nota: ' + q.nota, 'pendiente'));
+    d.append(q.cocina === 'pendiente' ? boton('Marcar listo', () => enviar('cocina', { pedidoId:q.id, paso:'listo' }), 'principal ancho') : boton('Listo · marcar entregado', () => enviar('cocina', { pedidoId:q.id, paso:'entregado' }), 'ancho'));
+    return d;
+  }));
+  if (!cola.length) $('#comandas').append(el('div', 'No hay pedidos por preparar.', 'card suave'));
+  document.querySelector('nav [data-v=cocina]').dataset.n = cola.length || '';
+}
+
 function pintar() {
+  const sueltos = datos.pagos.filter(p => !p.pedidoId && !p.ajeno).length;
+  document.querySelector('nav [data-v=cobros]').dataset.n = sueltos || '';
+  pintarSalon();
+  pintarCocina();
   const seg = Math.round((datos.ahora - datos.ultimaSenal) / 1000);
   const ok = datos.ultimaSenal && seg < 30;
   $('#estado').className = 'estado' + (ok ? ' ok' : '');
@@ -143,30 +282,35 @@ function pintar() {
   }
   $('#pagos').replaceChildren(...[...datos.pagos].reverse().map(p => {
     const caja = el('div');
-    caja.append(fila(bloque(p.nombre, `${hora(p.hora)} · ${p.pedidoId ? 'pedido #' + p.pedidoId : p.ajeno ? 'no es de la pollería' : 'sin pedido'}`), el('span', soles(p.monto), 'monto')));
+    const de = datos.pedidos.find(q => q.id === p.pedidoId);
+    caja.append(fila(bloque(p.nombre, `${hora(p.hora)}${p.codigo ? ' · código ' + p.codigo : ''} · ${p.pedidoId ? (de ? nombreDestino(de) : 'pedido #' + p.pedidoId) : p.ajeno ? 'no es de la pollería' : 'sin pedido'}`), el('span', soles(p.monto), 'monto')));
     if (!p.pedidoId) { const x = el('button', p.ajeno ? 'Sí es de la pollería' : 'No es de la pollería', 'ancho'); x.onclick = () => enviar('ajeno', { pagoId:p.id }); caja.append(x); }
-    if (!p.pedidoId && !p.ajeno) for (const q of datos.pedidos.filter(q => !q.pagado && q.total === p.monto)) {
-      const b = el('button', `Confirmar: es del pedido #${q.id} (${hora(q.hora)})`, 'ancho');
-      b.onclick = () => enviar('asociar', { pagoId:p.id, pedidoId:q.id });
-      caja.append(b);
-    }
+    if (!p.pedidoId && !p.ajeno) for (const c of cuentasPendientes().filter(c => c.total === p.monto)) caja.append(boton(`Confirmar: es de ${c.nombre}`, () => enviar('asociar', { pagoId:p.id, cuenta:c.clave }), 'ancho'));
     return caja;
   }));
   if (!datos.pagos.length) $('#pagos').append(el('div', 'Todavía no hay pagos.', 'suave'));
 
-  $('#pedidos').replaceChildren(...[...datos.pedidos].reverse().map(p =>
-    fila(bloque(`#${p.id} · ${p.lineas.map(l => `${l.cant}× ${l.cat}: ${l.nombre}`).join(', ')}`, `${hora(p.hora)} · ${p.forma} · ${p.pagado ? 'pagado' : 'PENDIENTE'}`), el('strong', soles(p.total)))));
+  $('#pedidos').replaceChildren(...[...vigentes()].reverse().map(p => {
+    const caja = el('div'), pago = pagoDe(p);
+    const situacion = !p.pagado ? 'PENDIENTE' : pago ? (pago.auto ? 'Pagado (automático)' : 'Pagado (confirmado)') : 'pagado en efectivo';
+    caja.append(fila(bloque(`#${p.id} · ${nombreDestino(p)} · ${platos(p).join(', ')}`, `${hora(p.hora)} · ${situacion}`), el('strong', soles(p.total))));
+    if (pago) caja.append(fila(el('div', quienPago(pago), 'suave'), boton('Deshacer', () => enviar('deshacer', { pagoId:pago.id }))));
+    if (!p.pagado) caja.append(boton('Anular pedido', () => { if (confirm(`¿Anular el pedido #${p.id} de ${nombreDestino(p)}?`)) enviar('anular', { pedidoId:p.id }); }, 'ancho'));
+    return caja;
+  }));
   if (!datos.pedidos.length) $('#pedidos').append(el('div', 'Todavía no hay pedidos.', 'suave'));
 
   const suma = (l, k) => l.reduce((s, x) => s + x[k], 0);
-  const pagados = datos.pedidos.filter(p => p.pagado);
+  const pagados = vigentes().filter(p => p.pagado);
   const vendidos = {};
   pagados.forEach(p => p.lineas.forEach(l => vendidos[`${l.cat}: ${l.nombre}`] = (vendidos[`${l.cat}: ${l.nombre}`] || 0) + l.cant));
   const cifras = [
     ['Ventas pagadas', soles(suma(pagados, 'total'))],
     ['· con Yape', soles(suma(pagados.filter(p => p.forma === 'yape'), 'total'))],
     ['· en efectivo', soles(suma(pagados.filter(p => p.forma === 'efectivo'), 'total'))],
-    ['Pedidos pendientes', soles(suma(datos.pedidos.filter(p => !p.pagado), 'total'))],
+    ['Ventas en mesas', soles(suma(pagados.filter(p => p.mesa), 'total'))],
+    ['Ventas para llevar', soles(suma(pagados.filter(p => !p.mesa), 'total'))],
+    ['Pedidos pendientes', soles(suma(vigentes().filter(p => !p.pagado), 'total'))],
     ['Yapes sin pedido', soles(suma(datos.pagos.filter(p => !p.pedidoId && !p.ajeno), 'monto'))],
     ...Object.entries(vendidos).sort((a, b) => b[1] - a[1]).map(([n, c]) => [n, c + ' vendidos']),
   ];
@@ -176,22 +320,32 @@ function pintar() {
 function recibir(nuevo) {
   const primera = !datos;
   datos = JSON.parse(JSON.stringify(nuevo));
-  if (vistos) datos.pagos.filter(p => !vistos.has(p.id)).forEach(avisar);
+  if (vistos) datos.pagos.filter(p => !vistos.has(p.id)).forEach(p => { avisar(p); if (p.pedidoId) mostrar(`Pagado: ${nombreDestino(datos.pedidos.find(q => q.id === p.pedidoId) || datos.pagos[0])} · ${quienPago(p)}`, true); });
   vistos = new Set(datos.pagos.map(p => p.id));
   if (primera) pintarCarta();
   pintar();
+  const enCola = vigentes().filter(q => q.cocina === 'pendiente');
+  if (comandasVistas && !$('#cocina').hidden) enCola.filter(q => !comandasVistas.has(q.id)).forEach(q => decir('Nuevo pedido. ' + nombreDestino(q).replace('#', 'número ') + '.'));
+  comandasVistas = new Set(enCola.map(q => q.id));
 }
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('section').forEach(s => s.hidden = s.id !== b.dataset.v);
 });
-$('#sonido').onclick = () => { audio = new AudioContext(); $('#sonido').textContent = 'Sonido y voz activados'; };
+const probar = () => avisar({ nombre: 'María López', monto: 25.5 });
+$('#sonido').onclick = () => {
+  if (audio) { audio.close(); audio = null; window.speechSynthesis?.cancel(); $('#sonido').setAttribute('aria-checked', 'false'); $('#ajustes').hidden = true; return; }
+  audio = new AudioContext(); $('#sonido').setAttribute('aria-checked', 'true'); mostrar('Sonido y voz activados', true); $('#ajustes').hidden = false; listarVoces(); probar();
+};
+$('#probar').onclick = probar;
+$('#voz').onchange = e => { localStorage.setItem('voz', e.target.value); probar(); };
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = listarVoces;
 $('#simular').onclick = () => enviar('pago', { nombre:$('#nombre').value, monto:$('#monto').value });
 $('#encendido').onchange = e => { if (e.target.checked) enviar('senal'); };
 setInterval(() => { if ($('#encendido').checked) enviar('senal'); else if (motor) recibir(motor.foto()); }, 10000);
-$('#ejemplo').onclick = () => { const p = [...datos.pedidos].reverse().find(q => !q.pagado); enviar('pago', { nombre:'Cliente de ejemplo', monto:p ? p.total : 45 }); };
-if (MODO === 'familia') { document.querySelector('[data-v=cobros]').hidden = true; $('#ejemplo').hidden = false; $('#encendido').checked = true; }
+$('#ejemplo').onclick = () => { const l = cuentasPendientes(), c = l.find(x => destino ? x.mesa === destino : !x.mesa) || l.at(-1); enviar('pago', { nombre:'Cliente de ejemplo', monto:c ? c.total : 45 }); };
+if (MODO === 'familia') { $('#cobros details').open = true; $('#ejemplo').hidden = false; $('#encendido').checked = true; }
 if (MODO === 'nube') {
   const consultar = async () => {
     try { const r = await fetch('/api/estado', { cache:'no-store' }); if (!r.ok) throw 0; recibir(await r.json()); }
@@ -206,7 +360,7 @@ else {
   eventos.onerror = () => { $('#estado').className = 'estado'; $('#estado').textContent = 'Sin conexión con el servidor'; };
 }
 document.querySelectorAll('[data-forma]').forEach(b => b.onclick = async () => {
-  if (await enviar('pedido', { items:cantidades, forma:b.dataset.forma })) { Object.keys(cantidades).forEach(k => delete cantidades[k]); pintarCarta(); }
+  if (await enviar('pedido', { items:cantidades, forma:b.dataset.forma, mesa:destino, nota:$('#indicacion').value })) { Object.keys(cantidades).forEach(k => delete cantidades[k]); $('#indicacion').value = ''; pintarCarta(); mostrar('Pedido enviado a cocina · ' + (destino ? 'Mesa ' + destino : 'Para llevar'), true); }
 });
 </script>
 </body>
