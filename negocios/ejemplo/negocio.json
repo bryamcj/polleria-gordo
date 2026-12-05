@@ -1,0 +1,43 @@
+{
+  "nombre": "Pollería de Ejemplo",
+  "logo": "logo.svg",
+  "altLogo": "Logo de ejemplo",
+  "telefono": "000 000 000",
+  "codigoFuente": "",
+  "nota": "Productos y precios inventados",
+  "categoriaInicial": "Pollo",
+  "colores": {
+    "rojo": "#B3261E",
+    "verde": "#1B7F3B",
+    "amarillo": "#E0A100",
+    "oscuro": "#222222"
+  },
+  "carta": [
+    {
+      "id": "p1",
+      "cat": "Pollo",
+      "nombre": "1 pollo",
+      "precio": 60,
+      "detalle": "Con papas"
+    },
+    {
+      "id": "p2",
+      "cat": "Pollo",
+      "nombre": "1/4 pollo",
+      "precio": 18,
+      "detalle": "Con papas"
+    },
+    {
+      "id": "p3",
+      "cat": "Pollo",
+      "nombre": "Combo nuevo",
+      "precio": null
+    },
+    {
+      "id": "b1",
+      "cat": "Bebidas",
+      "nombre": "Chicha 1 L",
+      "precio": 10
+    }
+  ]
+}

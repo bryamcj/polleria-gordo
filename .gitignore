@@ -1,0 +1,6 @@
+dist/
+negocios/*
+!negocios/ejemplo/
+.env
+.dev.vars
+node_modules/
