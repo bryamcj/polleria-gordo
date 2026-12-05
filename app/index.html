@@ -94,12 +94,13 @@ function el(tag, texto, clase) { const e = document.createElement(tag); if (text
 function fila(izq, der) { const f = el('div', null, 'fila'); f.append(izq, der); return f; }
 function bloque(titulo, detalle) { const d = el('div'); d.append(el('div', titulo), el('div', detalle, 'suave')); return d; }
 
-const motor = MODO === 'servidor' ? null : crearMotor(NEGOCIO.carta);
+const motor = ['servidor', 'nube'].includes(MODO) ? null : crearMotor(NEGOCIO.carta);
 async function enviar(accion, cuerpo = {}) {
   try {
     if (motor) { motor.acciones[accion](cuerpo); recibir(motor.foto()); return true; }
     const r = await fetch('/api/' + accion, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(cuerpo) });
     if (!r.ok) mostrar(await r.text());
+    if (MODO === 'nube') { const s = await fetch('/api/estado', { cache:'no-store' }); if (s.ok) recibir(await s.json()); }
     return r.ok;
   } catch (e) { mostrar(motor ? e.message : 'Sin conexión con el servidor. No se guardó.'); return false; }
 }
@@ -135,10 +136,16 @@ function pintar() {
   $('#estado').className = 'estado' + (ok ? ' ok' : '');
   $('#estado').textContent = ok ? `Celular de cobros conectado · señal hace ${seg} s` : 'Celular de cobros sin señal: confirmar los pagos llamando';
 
+  if (MODO === 'nube') {
+    const u = datos.pagos.at(-1);
+    $('#estado').className = 'estado ok';
+    $('#estado').textContent = u ? 'Conectado · último pago ' + hora(u.hora) : 'Conectado · esperando pagos';
+  }
   $('#pagos').replaceChildren(...[...datos.pagos].reverse().map(p => {
     const caja = el('div');
-    caja.append(fila(bloque(p.nombre, `${hora(p.hora)} · ${p.pedidoId ? 'pedido #' + p.pedidoId : 'sin pedido'}`), el('span', soles(p.monto), 'monto')));
-    if (!p.pedidoId) for (const q of datos.pedidos.filter(q => !q.pagado && q.total === p.monto)) {
+    caja.append(fila(bloque(p.nombre, `${hora(p.hora)} · ${p.pedidoId ? 'pedido #' + p.pedidoId : p.ajeno ? 'no es de la pollería' : 'sin pedido'}`), el('span', soles(p.monto), 'monto')));
+    if (!p.pedidoId) { const x = el('button', p.ajeno ? 'Sí es de la pollería' : 'No es de la pollería', 'ancho'); x.onclick = () => enviar('ajeno', { pagoId:p.id }); caja.append(x); }
+    if (!p.pedidoId && !p.ajeno) for (const q of datos.pedidos.filter(q => !q.pagado && q.total === p.monto)) {
       const b = el('button', `Confirmar: es del pedido #${q.id} (${hora(q.hora)})`, 'ancho');
       b.onclick = () => enviar('asociar', { pagoId:p.id, pedidoId:q.id });
       caja.append(b);
@@ -160,7 +167,7 @@ function pintar() {
     ['· con Yape', soles(suma(pagados.filter(p => p.forma === 'yape'), 'total'))],
     ['· en efectivo', soles(suma(pagados.filter(p => p.forma === 'efectivo'), 'total'))],
     ['Pedidos pendientes', soles(suma(datos.pedidos.filter(p => !p.pagado), 'total'))],
-    ['Yapes sin pedido', soles(suma(datos.pagos.filter(p => !p.pedidoId), 'monto'))],
+    ['Yapes sin pedido', soles(suma(datos.pagos.filter(p => !p.pedidoId && !p.ajeno), 'monto'))],
     ...Object.entries(vendidos).sort((a, b) => b[1] - a[1]).map(([n, c]) => [n, c + ' vendidos']),
   ];
   $('#cifras').replaceChildren(...cifras.map(([a, b]) => fila(el('span', a), el('strong', b))));
@@ -185,7 +192,14 @@ $('#encendido').onchange = e => { if (e.target.checked) enviar('senal'); };
 setInterval(() => { if ($('#encendido').checked) enviar('senal'); else if (motor) recibir(motor.foto()); }, 10000);
 $('#ejemplo').onclick = () => { const p = [...datos.pedidos].reverse().find(q => !q.pagado); enviar('pago', { nombre:'Cliente de ejemplo', monto:p ? p.total : 45 }); };
 if (MODO === 'familia') { document.querySelector('[data-v=cobros]').hidden = true; $('#ejemplo').hidden = false; $('#encendido').checked = true; }
-if (motor) { $('#demo').hidden = false; recibir(motor.foto()); if ($('#encendido').checked) enviar('senal'); }
+if (MODO === 'nube') {
+  const consultar = async () => {
+    try { const r = await fetch('/api/estado', { cache:'no-store' }); if (!r.ok) throw 0; recibir(await r.json()); }
+    catch { $('#estado').className = 'estado'; $('#estado').textContent = 'Sin conexión: confirmar los pagos llamando'; }
+  };
+  consultar(); setInterval(consultar, 4000);
+}
+else if (motor) { $('#demo').hidden = false; recibir(motor.foto()); if ($('#encendido').checked) enviar('senal'); }
 else {
   const eventos = new EventSource('/eventos');
   eventos.onmessage = e => recibir(JSON.parse(e.data));
