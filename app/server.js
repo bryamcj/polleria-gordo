@@ -7,7 +7,7 @@ const path = require('path');
 const crearMotor = require('./motor');
 const { leerNegocio, pagina } = require('./pagina');
 
-const PORT = 4545;
+const PORT = Number(process.env.PORT) || 4545;
 const LAN = process.argv.includes('--lan');
 const dir = process.argv.slice(2).find(a => !a.startsWith('--')) || path.join(__dirname, '..', 'negocios', 'ejemplo');
 const negocio = leerNegocio(dir);

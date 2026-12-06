@@ -54,6 +54,38 @@
   .comanda.listo { border-left-color:var(--verde); }
   .comanda ul { margin:6px 0; padding-left:18px; font-size:19px; }
   .botones { display:flex; gap:6px; } .botones button { flex:1; }
+  .grupo { display:grid; gap:8px; margin:10px 0; padding:10px 10px 10px 14px; background:#fff; border:1px solid #eee; border-left:6px solid #cfc9c3; border-radius:12px; }
+  .grupo.cobrar { border-left-color:var(--amarillo); } .grupo.cocina { border-left-color:var(--verde); }
+  .grupo .cab { display:flex; justify-content:space-between; align-items:center; gap:8px; } .grupo .cab h2 { margin:0; font-size:26px; } .grupo .cab .monto { font-size:24px; }
+  .grupo .estados { display:flex; flex-wrap:wrap; gap:6px; }
+  .filtros button { padding:8px 2px; font-size:13px; line-height:1.2; }
+  #nuevo > summary { display:flex; justify-content:space-between; align-items:center; margin:0; padding:0; list-style:none; cursor:pointer; font-family:var(--titulo); letter-spacing:.5px; font-size:22px; font-weight:700; }
+  #nuevo > summary::after { content:'▾'; font-size:16px; } #nuevo[open] > summary { margin-bottom:8px; } #nuevo[open] > summary::after { content:'▴'; }
+  #para-quien { font-weight:700; margin-bottom:6px; }
+  .grupo summary, .pago .mas summary { display:flex; justify-content:center; align-items:center; gap:8px; margin:2px 0; padding:11px 10px; border:2px solid var(--oscuro); border-radius:10px; background:var(--fondo); color:var(--oscuro); font-weight:700; font-size:15px; text-align:center; list-style:none; cursor:pointer; }
+  .grupo summary::-webkit-details-marker, #nuevo > summary::-webkit-details-marker, .pago .mas summary::-webkit-details-marker { display:none; }
+  .grupo summary::after, .pago .mas summary::after { content:'▾'; font-size:18px; }
+  .grupo .dividir > summary { border:0; background:none; padding:8px 4px; justify-content:flex-start; font-weight:400; font-size:14px; text-decoration:underline; color:var(--oscuro); }
+  .grupo .dividir > summary::after { font-size:13px; }
+  .grupo details.dividir[open] > summary { background:none; color:var(--oscuro); margin-bottom:4px; }
+  .cantidad { display:flex; align-items:center; gap:6px; white-space:nowrap; } .cantidad strong { min-width:22px; text-align:center; }
+  .cantidad button { min-width:38px; min-height:38px; padding:0; } .cantidad button:disabled { opacity:.3; } .cantidad .icono { display:inline-flex; align-items:center; justify-content:center; color:var(--rojo); }
+  .grupo { transition:box-shadow .4s; } .grupo.resalta { box-shadow:0 0 0 3px #E8AA00; }
+  .subtitulo { font-family:var(--titulo); letter-spacing:.5px; font-size:18px; margin:14px 0 2px; padding-top:8px; border-top:1px solid #0001; }
+  .resalta-monto { margin:10px 0 2px; font-weight:700; font-size:17px; } .etiqueta-pago { margin-bottom:12px; } .botones button.formapago { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:10px 4px; font-size:14px; } .formapago .marca { display:flex; align-items:center; justify-content:center; height:34px; }
+  .cobro { margin:8px 0; } .cobro details { margin-top:8px; }
+  .grupo details[open] > summary::after, .pago .mas[open] > summary::after { content:'▴'; }
+  .grupo details[open] > summary, .pago .mas[open] > summary { background:var(--oscuro); color:#fff; margin-bottom:8px; }
+  .etiqueta { padding:3px 10px; border-radius:999px; font-size:13px; font-weight:600; white-space:nowrap; }
+  .etiqueta.amarilla { background:var(--amarillo); color:var(--oscuro); } .etiqueta.verde { background:var(--verde); color:#fff; } .etiqueta.gris { background:var(--oscuro); color:#fff; } .etiqueta.tenue { background:#eee; color:var(--suave); }
+  .pago { display:grid; gap:8px; margin:10px 0; padding:10px 10px 10px 14px; background:#fff; border:1px solid #eee; border-left:6px solid var(--c); border-radius:12px; --c:#9a948e; }
+  .pago.ok { --c:var(--verde); } .pago.atencion { --c:var(--amarillo); } .pago.ignorado { --c:#cfc9c3; opacity:.8; }
+  .pago .cab { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .pago .cab .monto { font-size:26px; }
+  .pago button, .pago select { display:block; width:100%; min-height:46px; margin:0; padding:10px; font:inherit; text-align:center; text-align-last:center; border:1px solid #ddd; border-radius:10px; background:#fff; color:var(--texto); }
+  .pago select { appearance:none; -webkit-appearance:none; border:2px solid var(--oscuro); font-weight:600; }
+  .pago button.principal { background:var(--rojo); border-color:var(--rojo); color:#fff; }
+  .pago .mas { display:grid; gap:8px; } .pago .mas summary { padding:6px; text-align:center; list-style:none; color:var(--suave); font-size:14px; cursor:pointer; } .pago .mas[open] button { margin-top:6px; }
   summary { cursor:pointer; padding:10px 0; }
   .pendiente { background:var(--amarillo); color:var(--oscuro); border-radius:6px; padding:2px 8px; font-size:13px; white-space:nowrap; }
 </style>
@@ -73,8 +105,11 @@
 
   <section id="cobros" hidden>
     <div class="card" id="ajustes" hidden><label class="suave">Voz de los avisos<select id="voz"></select></label><button class="ancho" id="probar">Escuchar prueba</button></div>
+    <div class="card"><div id="filtros-cobros"></div></div>
     <div class="card">
       <h2>Pagos recibidos</h2><div id="pagos"></div>
+      <details id="revisar"><summary class="suave"></summary><div id="pagos-revisar"></div></details>
+      <details id="ignorados"><summary class="suave"></summary><div id="pagos-ignorados"></div></details>
       <details>
         <summary class="suave">Simulación y prueba del celular de cobros</summary>
         <button class="ancho" id="ejemplo" hidden>Probar un pago de ejemplo</button>
@@ -85,24 +120,37 @@
         <div class="suave">Ojo: un pago simulado cuenta como los demás y puede marcar pagada una cuenta.</div>
       </details>
     </div>
+    <div class="card"><h2>Cuentas cobradas</h2><div id="cobradas"></div></div>
   </section>
 
   <section id="local">
     <div class="card"><h2>Mesas</h2><div id="mesas" class="mesas"></div></div>
-    <div class="card" id="cuenta"></div>
-    <div class="card">
-      <h2 id="titulo-pedido">Nuevo pedido</h2><div class="suave" id="nota"></div><div id="chips" class="chips"></div><div id="carta"></div><div id="detalle" class="suave"></div>
+    <details class="card" id="nuevo">
+      <summary>Carta</summary><div id="para-quien"></div><div class="suave" id="nota"></div><div id="chips" class="chips"></div><div id="carta"></div><div id="detalle" class="suave"></div>
       <label class="suave">Indicación para cocina (opcional)<input id="indicacion" maxlength="120" placeholder="Ej.: sin ensalada, parte pierna"></label>
       <div class="fila"><strong>Total</strong><span class="monto" id="total">S/ 0.00</span></div>
-      <button class="principal ancho" data-forma="yape">Enviar a cocina</button>
-      <button class="ancho" data-forma="efectivo">Enviar y cobrado en efectivo</button>
-    </div>
-    <div class="card"><h2>Pedidos</h2><div id="pedidos"></div></div>
+      <button class="principal ancho" id="enviar">Cocinar</button>
+      <div class="suave">Cocinar: el pedido pasa a cocina y se cobra después, desde la tarjeta de la cuenta.</div>
+    </details>
+    <div class="card"><h2>Pedidos por cobrar</h2><div id="pedidos"></div></div>
   </section>
 
   <section id="cocina" hidden><div id="comandas"></div></section>
 
-  <section id="resumen" hidden><div class="card"><h2>Resumen de esta prueba</h2><div id="cifras"></div></div></section>
+  <section id="resumen" hidden>
+    <div class="card"><h2>Resumen de esta prueba</h2><div id="cifras"></div></div>
+    <div class="card"><h2>Gastos</h2>
+      <label>En qué se gastó<input id="g-concepto" maxlength="60" placeholder="Ej.: carbón, gaseosas"></label>
+      <label>Monto (S/)<input id="g-monto" type="number" inputmode="decimal" step="0.10"></label>
+      <div class="botones"><button id="g-efectivo">Pagado en efectivo</button><button id="g-yape">Pagado con Yape</button></div>
+      <div id="gastos"></div></div>
+    <div class="card"><h2>Cierre del día</h2><div id="cierre-hoy"></div>
+      <label>Efectivo con el que se abrió la caja (S/)<input id="c-inicial" type="number" inputmode="decimal" step="0.10" value="0"></label>
+      <label>Efectivo contado ahora (S/)<input id="c-contado" type="number" inputmode="decimal" step="0.10"></label>
+      <label>Responsable<input id="c-resp" maxlength="40" placeholder="Quién cuenta la caja"></label>
+      <button id="c-cerrar" class="ancho">Cerrar el día</button>
+      <div id="cierres"></div></div>
+  </section>
 </main>
 <footer class="suave"><span id="telefono"></span> <a id="fuente" hidden>Código fuente (AGPL)</a></footer>
 <script>
@@ -201,7 +249,16 @@ function pintarCarta() {
     const b = el('button', c, c === categoria ? 'on' : ''); b.onclick = () => { categoria = c; pintarCarta(); }; return b;
   }));
   $('#detalle').textContent = datos.carta.filter(p => cantidades[p.id]).map(p => `${cantidades[p.id]}× ${p.cat}: ${p.nombre}`).join(' · ');
-  $('#carta').replaceChildren(...datos.carta.filter(p => p.cat === categoria).map(p => {
+  let grupoAnterior; // un producto puede traer «grupo» para separar subtítulos dentro de una categoría
+  $('#carta').replaceChildren(...datos.carta.filter(p => p.cat === categoria).flatMap(p => {
+    const subtitulo = p.grupo && p.grupo !== grupoAnterior ? [el('div', p.grupo, 'subtitulo')] : [];
+    grupoAnterior = p.grupo;
+    return [...subtitulo, filaCarta(p)];
+  }));
+  $('#total').textContent = soles(totalActual());
+}
+function filaCarta(p) {
+  {
     if (p.precio === null) return fila(bloque(p.nombre, 'Carta 2026'), el('span', 'Sin precio', 'pendiente'));
     const c = el('div'); c.style.whiteSpace = 'nowrap';
     const menos = el('button', '−'), mas = el('button', '+'), n = el('strong', ` ${cantidades[p.id] || 0} `);
@@ -209,21 +266,26 @@ function pintarCarta() {
     mas.onclick = () => { cantidades[p.id] = Math.min(99, (cantidades[p.id] || 0) + 1); pintarCarta(); };
     c.append(menos, n, mas);
     return fila(bloque(p.nombre, [soles(p.precio), p.detalle].filter(Boolean).join(' · ')), c);
-  }));
-  $('#total').textContent = soles(totalActual());
+  }
 }
 
 const nombreDestino = q => q.mesa ? 'Mesa ' + q.mesa : 'Para llevar #' + q.id;
 const platos = q => q.lineas.map(l => `${l.cant}× ${l.cat === 'Pollo' ? '' : l.cat + ': '}${l.nombre}`);
 const pagoDe = q => datos.pagos.find(x => x.id === q.pagoId || x.pedidoId === q.id);
 const vigentes = () => datos.pedidos.filter(q => !q.anulado);
-function cuentasPendientes() {
-  const c = new Map();
-  for (const q of vigentes().filter(q => !q.pagado)) {
-    const k = q.mesa ? 'm' + q.mesa : 'p' + q.id, x = c.get(k) || { clave:k, nombre:nombreDestino(q), mesa:q.mesa, pedidos:[], total:0 };
-    x.pedidos.push(q); x.total = Math.round((x.total + q.total) * 100) / 100; c.set(k, x);
-  }
-  return [...c.values()];
+const cuentasPendientes = () => datos.cuentas.map(c => ({ ...c, nombre:nombreDestino(c.pedidos[0]) }));
+const abonosDe = q => datos.abonos.filter(a => a.partes.some(p => p.pedidoId === q.id));
+const textoAbono = a => { const p = datos.pagos.find(x => x.id === a.pagoId); return p ? 'Yape · ' + quienPago(p) + (p.auto ? ' (automático)' : '') : (a.forma === 'tarjeta' ? 'Tarjeta · ' : 'Efectivo · ') + soles(a.monto) + ' · ' + hora(a.hora); };
+// Marcas de pago, dibujadas aquí de forma sencilla (no son los archivos oficiales).
+const MARCAS = {
+  efectivo: '<svg viewBox="0 0 28 18" width="34" height="22" aria-hidden="true"><rect x="1" y="2" width="26" height="14" rx="2.5" fill="#E7F4EA" stroke="#068F39" stroke-width="1.6"/><circle cx="14" cy="9" r="3.6" fill="none" stroke="#068F39" stroke-width="1.6"/><circle cx="5.2" cy="9" r="1" fill="#068F39"/><circle cx="22.8" cy="9" r="1" fill="#068F39"/></svg>',
+  tarjeta: '<svg viewBox="0 0 88 20" width="88" height="22" aria-hidden="true"><text x="0" y="15" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="900" font-style="italic" fill="#1A1F71" textLength="36" lengthAdjust="spacingAndGlyphs">VISA</text><text x="43" y="15" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#777">/</text><circle cx="62" cy="10" r="8" fill="#EB001B"/><circle cx="72" cy="10" r="8" fill="#F79E1B"/><path d="M67 3.1a8 8 0 0 1 0 13.8 8 8 0 0 1 0-13.8z" fill="#FF5F00"/></svg>',
+  yape: '<span style=\"display:flex;align-items:center;gap:4px\"><svg viewBox="90 5 260 260" width="34" height="34" aria-hidden="true" style="border-radius:8px"> <rect x="-35.146" y="-0.046" fill="#9117A0" width="510.292" height="269.488"/> <g> <g> <path fill="#FFFFFF" d="M297.795,177.02c-1.441-0.54-2.943-0.532-4.448-0.511c-7.903,0.115-15.79,0.593-23.669,1.199 c-7.721,0.597-15.429,1.348-23.122,2.234c-2.21,0.254-4.418,0.505-6.775,0.773c1.327-4.597,2.611-9.057,3.956-13.729 c1.525,2.265,3.451,3.429,5.87,3.731c1.71,0.216,3.383-0.06,5.022-0.54c5.641-1.643,9.976-5.168,13.383-9.785 c7.119-9.653,9.828-20.671,9.479-32.519c-0.083-2.816-0.705-5.582-2.058-8.112c-1.481-2.785-3.681-4.591-6.906-4.994 c-4.685-0.585-8.341,1.212-11.229,4.804c-0.469,0.584-0.868,1.219-1.463,2.062c0-1.023,0.067-1.782-0.014-2.527 c-0.179-1.656-1.307-2.563-2.955-2.358c-3.687,0.458-6.494,2.092-7.635,5.875c-0.233,0.774-0.513,1.533-0.729,2.311 c-2.179,7.862-4.327,15.729-6.529,23.582c-0.883,3.147-1.604,6.34-2.712,9.421c-0.631,1.756-1.59,3.265-3.374,4.054 c-1.624,0.721-2.42,0.281-2.618-1.479c-0.188-1.662,0.04-3.31,0.311-4.946c1.252-7.618,3.532-14.969,5.763-22.334 c0.9-2.982,2.085-5.879,2.765-8.922c0.467-2.083-0.247-3.398-2.202-4.282c-0.776-0.35-1.587-0.579-2.441-0.641 c-3-0.224-4.4,0.646-5.514,3.421c-0.105,0.266-0.092,0.629-0.448,0.751c-4.12-4.288-10.102-4.411-14.895-1.317 c-2.59,1.669-4.78,3.765-6.685,6.163c-5.067,6.388-8.238,13.689-10.236,21.529c-1.396,5.483-2.217,11.032-1.157,16.695 c1.228,6.56,5.709,10.069,12.23,9.429c4.779-0.469,8.143-3.179,10.595-7.169c0.203-0.329,0.289-0.765,0.706-0.994 c0.5,4.094,3.282,6.229,7.333,5.753c2.133-0.248,4.115-0.926,6.055-1.87c0.019,0.151,0.063,0.271,0.041,0.37 c-0.847,3.119-1.717,6.234-2.537,9.36c-0.17,0.641-0.616,0.7-1.112,0.771c-2.328,0.326-4.655,0.644-6.981,0.97 c-11.937,1.672-23.833,3.593-35.7,5.702c-1.787,0.318-3.572,0.634-5.471,0.969c0.096-0.335,0.136-0.481,0.18-0.626 c6.067-19.865,12.133-39.732,18.201-59.598c0.429-1.404,0.837-2.811,0.835-4.292c-0.002-2.023-0.913-2.963-2.936-2.773 c-4.758,0.452-8.732,2.186-10.714,6.956c-0.31,0.745-0.678,1.469-0.953,2.228c-1.39,3.832-2.698,7.696-4.148,11.507 c-2.481,6.513-5.141,12.952-8.989,18.812c-1.251,1.909-2.637,3.712-4.458,5.121c-1.05,0.814-2.182,1.449-3.563,1.486 c-1.918,0.052-2.6-0.611-2.524-2.545c0.057-1.43,0.355-2.826,0.717-4.207c1.527-5.774,3.749-11.319,5.515-17.011 c0.914-2.938,1.892-5.865,2.006-8.985c0.042-1.186-0.407-2.08-1.363-2.765c-2.396-1.715-5.071-2.198-7.911-1.67 c-2.208,0.407-2.985,1.555-2.493,3.856c0.445,2.096,0.209,4.037-0.606,5.971c-0.434,1.028-0.798,2.087-1.171,3.135 c-2.216,6.227-5.024,12.252-6.257,18.809c-0.708,3.766-1.227,7.534-0.565,11.36c0.783,4.506,3.676,6.939,8.24,6.979 c1.592,0.014,3.147-0.206,4.681-0.624c3.972-1.08,7.281-3.232,10.254-6.547c-0.061,0.498-0.053,0.693-0.11,0.864 c-1.79,5.445-3.596,10.884-5.368,16.334c-0.187,0.571-0.528,0.736-1.046,0.891c-6.758,2.028-13.07,5.015-18.943,8.917 c-7.218,4.793-13.514,10.484-17.539,18.337c-2.792,5.445-4.784,11.095-4.467,17.346c0.284,5.625,3.465,9.569,8.938,10.924 c7.087,1.748,13.42,0.067,19.089-4.38c5.124-4.021,8.797-9.236,12.019-14.807c3.8-6.565,6.804-13.506,9.53-20.559l0.092-0.244 l1.858-4.886l3.301-0.667c0.099-0.027,0.199-0.047,0.303-0.068c1.406-0.283,2.812-0.568,4.217-0.85 c13.65-2.761,27.304-5.489,41.072-7.594c0.966-0.148,0.889,0.116,0.709,0.847c-0.475,1.903-0.936,3.823-0.758,5.815 c0.121,1.335,0.732,2.119,2.049,2.261c3.707,0.394,6.734-0.753,7.952-4.206c0.643-1.816,1.171-3.664,1.643-5.527 c0.159-0.636,0.433-0.922,1.149-0.998c2.948-0.309,5.885-0.739,8.831-1.069c14.593-1.629,29.223-2.851,43.856-4.025 c2.299-0.181,4.617-0.253,6.867-0.864c1.356-0.366,2.402-1.078,2.755-2.505c0.249-1.007,0.472-2.031,0.564-3.061 C300.395,178.84,299.594,177.691,297.795,177.02z M246.605,157.975c2.133-7.754,4.123-15.552,7.584-22.858 c0.893-1.885,1.979-3.66,3.463-5.156c1.094-1.101,2.396-1.785,3.926-2.054c1.881-0.328,3.232,0.398,3.979,2.161 c0.394,0.93,0.631,2.395,0.608,3.992c-0.229,4.916-1.908,9.696-3.972,14.364c-1.221,2.755-2.667,5.388-4.643,7.685 c-1.766,2.054-3.757,3.784-6.597,4.122c-1.439,0.17-2.739-0.198-3.912-1.065C246.608,158.847,246.469,158.482,246.605,157.975z M224.395,134.187c-0.167,3.508-1.261,6.801-2.439,10.055c-1.556,4.306-3.262,8.553-5.413,12.604 c-0.887,1.671-1.872,3.279-3.238,4.612c-0.898,0.874-1.902,1.567-3.192,1.718c-2.27,0.266-3.824-0.714-4.481-2.9 c-0.816-2.717-0.382-5.431,0.232-8.105c1.475-6.422,3.897-12.401,8.447-17.331c1.311-1.423,2.734-2.717,4.45-3.645 c0.503-0.271,1.039-0.513,1.591-0.667c2.562-0.707,3.952,0.325,4.042,2.968C224.402,133.724,224.395,133.956,224.395,134.187z M159.118,212.674c-2.837,6.523-6.237,12.712-10.937,18.108c-1.94,2.224-4.165,4.118-6.75,5.546 c-1.177,0.647-2.479,1.386-3.79,0.508c-1.259-0.844-1.136-2.294-1-3.597c0.51-4.897,2.577-9.128,5.645-12.924 c4.901-6.067,10.786-10.839,18.059-13.799c0.284-0.116,0.575-0.216,0.868-0.315c0.069-0.024,0.149-0.013,0.414-0.027 C160.898,208.452,160.032,210.573,159.118,212.674z"/> <path fill="#FFFFFF" d="M288.35,147.698l0.37-1.712l1.911-0.204c5.953-0.677,11.324-2.862,16.117-6.48 c4.69-3.536,7.984-7.926,8.902-13.919c1.084-7.063-2.504-12.387-9.519-13.677c-4.235-0.779-8.091,0.412-11.635,2.709 c-4.278,2.778-7.416,6.608-9.734,11.083c-4.306,8.312-6.182,17.264-6.755,26.534c0.039,2.176,0.202,4.327,0.741,6.429 c1.193,4.637,3.857,7.779,8.784,8.695c7.51,1.396,17.917-3.543,21.485-10.337c1.2-2.291,1.799-4.769,1.118-7.371 c-0.56-2.126-1.983-2.662-3.847-1.497c-1.226,0.769-2.116,1.894-3.118,2.906c-2.694,2.723-5.719,4.939-9.586,5.682 c-2.566,0.492-4.688-0.849-5.406-3.36c-0.479-1.692-0.285-3.359,0.069-5.038L288.35,147.698z M291.476,135.84 c1.503-5.308,3.559-10.321,7.632-14.25c0.412-0.397,0.884-0.749,1.378-1.035c2.51-1.443,4.776-0.107,4.794,2.931 c-0.046,0.644-0.12,1.417-0.42,2.128c-2.434,5.718-6.536,9.473-12.719,10.776C291.617,136.502,291.286,136.518,291.476,135.84z"/> </g> <g> <path fill="#00CCB4" d="M271.709,60.054c0,21.788-18.395,39.45-41.086,39.45c-2.416,0-4.787-0.201-7.092-0.584 c-1.138-0.19-2.263-0.429-3.365-0.707c-1.194-0.301-2.367-0.649-3.515-1.05c-0.949-0.128-1.855,0.118-2.752,0.661 c-1.612,0.976-8.89,5.714-10.743,6.6c-0.547,0.256-1.118,0.422-1.689,0.536c-1.031,0.206-1.761-0.564-1.818-1.783 c-0.102-2.098,1.497-12.776,1.401-14.178c-0.131-0.96-0.49-1.788-0.959-2.549c-6.558-6.994-10.55-16.245-10.55-26.395 c0-21.79,18.393-39.45,41.083-39.45c0.218,0,0.434,0.002,0.65,0.004c1.504,0.023,2.986,0.122,4.446,0.296 c2.075,0.246,4.102,0.641,6.07,1.175c0.025,0.003,0.056,0.015,0.083,0.02c7.225,1.971,13.646,5.794,18.657,10.905 C267.46,40.068,271.709,49.581,271.709,60.054z"/> </g> <path fill="#9117A0" d="M237.959,79.115c-0.372,0-0.751-0.091-1.103-0.283c-1.122-0.61-1.537-2.015-0.928-3.138l16.05-29.507 c0.612-1.123,2.016-1.538,3.138-0.925c1.123,0.61,1.537,2.015,0.928,3.138l-16.05,29.507 C239.575,78.677,238.78,79.115,237.959,79.115z"/> <path fill="#9117A0" d="M221.081,44.268c-0.963,0-1.896,0.093-2.767,0.27c-1.488,0.305-2.81,0.828-3.925,1.556 c-1.126,0.731-2.052,1.678-2.748,2.813c-0.697,1.132-1.135,2.416-1.304,3.814c-0.153,1.257-0.103,2.419,0.145,3.457 c0.253,1.057,0.766,2.041,1.522,2.924c0.742,0.868,1.755,1.68,3.011,2.417c1.237,0.728,2.783,1.414,4.594,2.041 c1.733,0.622,3.221,1.205,4.419,1.732c1.169,0.517,2.104,1.057,2.785,1.607c0.647,0.524,1.097,1.097,1.334,1.699 c0.239,0.606,0.308,1.342,0.205,2.185c-0.096,0.811-0.362,1.523-0.788,2.118c-0.431,0.597-0.991,1.087-1.666,1.453 c-0.693,0.371-1.509,0.625-2.433,0.751c-0.464,0.062-0.952,0.094-1.45,0.094c-0.514,0-1.055-0.034-1.606-0.101 c-1.146-0.138-1.791-0.4-2.767-0.798l-0.093-0.036c-1-0.406-1.645-0.961-2.325-1.592c-0.698-0.645-1.233-1.436-1.598-2.353 c-0.364-0.92-0.523-1.99-0.472-3.187c0.073-0.642-0.11-1.273-0.517-1.783c-0.41-0.51-0.996-0.835-1.651-0.916 c-0.1-0.013-0.205-0.019-0.306-0.019c-1.245,0-2.297,0.92-2.447,2.139v0.005l-0.001,0.006c-0.16,1.684-0.041,3.3,0.355,4.798 c0.4,1.52,1.123,2.894,2.146,4.09c1.189,1.391,2.326,2.284,3.797,2.991c1.581,0.757,3.114,1.32,5.464,1.605 c0.664,0.081,1.324,0.122,1.958,0.122c1.029,0,2.033-0.109,2.983-0.321c1.542-0.345,2.922-0.92,4.101-1.713 c1.186-0.795,2.169-1.808,2.921-3.009c0.755-1.203,1.23-2.581,1.416-4.094c0.144-1.182,0.094-2.29-0.146-3.299 c-0.234-1.001-0.613-1.917-1.122-2.719c-0.505-0.793-1.106-1.499-1.789-2.094c-0.675-0.591-1.4-1.094-2.152-1.496l-0.007-0.003 l-0.006-0.002c-0.802-0.398-1.745-0.828-2.807-1.278c-1.058-0.448-2.303-0.944-3.696-1.472c-1.414-0.511-2.57-0.986-3.446-1.412 c-0.857-0.415-1.526-0.843-1.991-1.265c-0.431-0.394-0.709-0.819-0.831-1.262c-0.13-0.472-0.154-1.037-0.077-1.679 c0.166-1.372,0.853-2.388,2.103-3.106c0.958-0.55,2.153-0.83,3.55-0.83c0.566,0,1.17,0.047,1.794,0.138 c2.555,0.379,5.26,2.834,5.225,5.886c-0.073,0.648,0.114,1.284,0.525,1.798c0.413,0.518,1.007,0.848,1.671,0.928 c0.103,0.011,0.207,0.019,0.311,0.019c1.175,0,2.178-0.807,2.435-1.915l0.019-0.01l0.025-0.248c0.17-1.636,0.033-2.938-0.456-4.359 c-0.428-1.229-0.776-1.687-1.418-2.518c-0.089-0.114-0.181-0.236-0.283-0.369c-0.811-1.065-1.672-1.797-2.971-2.529 c-1.511-0.851-2.992-1.341-4.667-1.543C222.455,44.311,221.754,44.268,221.081,44.268L221.081,44.268z"/> </g> </svg> <span style=\"color:#777;font-size:20px;line-height:1\">/</span><img src=\"data:image/png;base64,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\" width=\"34\" height=\"34\" alt=\"\" style=\"border-radius:8px\"></span>',
+};
+const NOMBRES_PAGO = { efectivo:'Efectivo', tarjeta:'Tarjeta', yape:'Yape / Plin' };
+function botonPago(forma, alTocar) {
+  const b = el('button', null, 'formapago'), marca = el('span', null, 'marca'); marca.innerHTML = MARCAS[forma];
+  b.append(marca, el('span', NOMBRES_PAGO[forma])); b.onclick = alTocar; return b;
 }
 function boton(texto, alTocar, clase) { const b = el('button', texto, clase); b.onclick = alTocar; return b; }
 
@@ -232,23 +294,73 @@ function pintarSalon() {
   const tarjeta = n => {
     const c = cuentas.find(x => x.mesa === n);
     const enCocina = vigentes().some(q => q.mesa === n && q.cocina && q.cocina !== 'entregado');
-    const b = boton(String(n), () => { destino = n; pintar(); }, [c ? 'ocupada' : enCocina ? 'servida' : '', destino === n ? 'elegida' : ''].join(' '));
+    const b = boton(String(n), () => { destino = n; if (c) irACuenta(n); else abrirNuevo(); }, [c ? 'ocupada' : enCocina ? 'servida' : '', destino === n ? 'elegida' : ''].join(' '));
     b.append(el('small', c ? soles(c.total) : enCocina ? 'pagada' : 'libre'));
     return b;
   };
   const llevar = cuentas.filter(c => !c.mesa);
-  const b = boton('Para llevar', () => { destino = 0; pintar(); }, ['llevar', llevar.length ? 'ocupada' : '', destino ? '' : 'elegida'].join(' '));
+  const b = boton('Para llevar', () => { destino = 0; abrirNuevo(); }, ['llevar', llevar.length ? 'ocupada' : '', destino ? '' : 'elegida'].join(' '));
   if (llevar.length) b.append(el('small', llevar.length + ' por cobrar'));
   $('#mesas').replaceChildren(...Array.from({ length:MESAS }, (_, i) => tarjeta(i + 1)), b);
-  $('#titulo-pedido').textContent = 'Nuevo pedido · ' + (destino ? 'Mesa ' + destino : 'Para llevar');
+  $('#para-quien').textContent = 'Pedido para: ' + (destino ? 'Mesa ' + destino : 'Para llevar');
 
-  const mostradas = cuentas.filter(c => destino ? c.mesa === destino : !c.mesa);
-  $('#cuenta').hidden = !mostradas.length;
-  $('#cuenta').replaceChildren(...mostradas.flatMap(c => {
-    const botones = el('div', null, 'botones');
-    botones.append(boton('Pidió la cuenta', async () => { if (await enviar('cobrar', { cuenta:c.clave })) mostrar(`${c.nombre}: esperando Yape de ${soles(c.total)}`, true); }), boton('Pagó en efectivo', () => { if (confirm(`¿${c.nombre} pagó ${soles(c.total)} en efectivo?`)) enviar('efectivo', { cuenta:c.clave }); }));
-    return [el('h2', 'Cuenta · ' + c.nombre), ...c.pedidos.map(q => fila(bloque(platos(q).join(', '), hora(q.hora)), el('strong', soles(q.total)))), fila(el('strong', 'Por cobrar'), el('span', soles(c.total), 'monto')), botones];
-  }));
+}
+// Una mesa con cuenta abierta lleva a su tarjeta; el formulario se abre desde «Agregar platos» en esa tarjeta.
+function irACuenta(n) {
+  if (filtroSalon === 'llevar') { filtroSalon = 'todos'; huellaPedidos = ''; }
+  $('#nuevo').open = false; // el desglose de la carta solo se abre para mesas libres
+  pintar();
+  const tarjeta = document.querySelector('#pedidos [data-mesa="' + n + '"]');
+  if (!tarjeta) return;
+  tarjeta.scrollIntoView({ block:'center', behavior:'smooth' });
+  tarjeta.classList.add('resalta'); setTimeout(() => tarjeta.classList.remove('resalta'), 1600);
+}
+function abrirNuevo() { $('#nuevo').open = true; pintar(); $('#nuevo').scrollIntoView({ block:'start', behavior:'smooth' }); }
+
+let huellaPagos = '';
+let platosDe = null, elegidos = {}, modoDiv = {};
+// Mesa ya pagada: queda ocupada (verde) hasta que cocina entregue todo.
+function vistaEntrega(l) {
+  const d = el('div', null, 'grupo listo');
+  d.append(el('h2', 'Mesa ' + l[0].mesa + ' · pagada'), el('div', 'Falta entregar: ' + l.map(q => platos(q).join(', ') + ' (' + (q.cocina === 'listo' ? 'listo' : 'en cocina') + ')').join(' · '), 'suave'));
+  d.append(boton('Marcar todo entregado y liberar la mesa', async () => { for (const q of l) await enviar('cocina', { pedidoId:q.id, paso:'entregado' }); }, 'principal ancho'));
+  return d;
+}
+const plegable = (clave, titulo, clase) => { const d = el('details', null, clase); d.open = abiertos.has(clave); d.ontoggle = () => { if (d.open) abiertos.add(clave); else abiertos.delete(clave); }; d.append(el('summary', titulo)); return d; };
+// Cobro de una cuenta: tres formas de pagar y, plegado, todo lo de dividir.
+function vistaCuenta(c) {
+  const d = el('div', null, 'cobro'), cobrar = (forma, monto, texto) => { if (confirm(`¿${c.nombre}: ${texto} ${soles(monto)} con ${forma}?`)) enviar(forma, { cuenta:c.clave, monto }); };
+  const fl = (...b) => { const f = el('div', null, 'botones'); f.append(...b); return f; };
+  d.append(el('div', c.total < c.bruto ? 'Forma de pago · lo que falta' : 'Forma de pago', 'suave etiqueta-pago'), fl(botonPago('efectivo', () => cobrar('efectivo', c.total, 'pagó')), botonPago('tarjeta', () => cobrar('tarjeta', c.total, 'pagó')), botonPago('yape', async () => { if (await enviar('cobrar', { cuenta:c.clave })) mostrar(`${c.nombre}: esperando el Yape o Plin de ${soles(c.total)} (30 min)`, true); })));
+  d.append(el('div', 'Espera el pago y lo asocia automáticamente.', 'suave'));
+  if (c.esperados.length) d.append(el('div', 'Esperando Yape de: ' + c.esperados.map(soles).join(', '), 'suave'));
+  const div = plegable(c.clave + '-div', c.n ? `Dividir la cuenta · en ${c.n}` : 'Dividir la cuenta', 'dividir');
+  const modo = modoDiv[c.clave] || (c.n ? 'iguales' : null), fin = () => { platosDe = null; elegidos = {}; pintar(); };
+  const fijar = m => () => { modoDiv[c.clave] = modoDiv[c.clave] === m ? null : m; platosDe = m === 'suyo' && modoDiv[c.clave] ? c.clave : null; elegidos = {}; pintar(); };
+  div.append(el('div', '¿Cómo dividir?', 'suave'), fl(boton('En partes iguales', fijar('iguales'), modo === 'iguales' ? 'on' : ''), boton('Cada uno lo suyo', fijar('suyo'), modo === 'suyo' ? 'on' : ''), boton('Otro monto', fijar('otro'), modo === 'otro' ? 'on' : '')));
+  const formas = (monto, texto) => [el('div', 'Forma de pago', 'suave etiqueta-pago'), fl(botonPago('efectivo', () => { cobrar('efectivo', monto, texto); fin(); }), botonPago('tarjeta', () => { cobrar('tarjeta', monto, texto); fin(); }), botonPago('yape', async () => { if (await enviar('esperar', { cuenta:c.clave, monto })) { mostrar(`${c.nombre}: esperando el Yape o Plin de ${soles(monto)}`, true); fin(); } }))];
+  if (modo === 'iguales') {
+    div.append(el('div', 'Entre cuántos', 'suave'), fl(...[2, 3, 4, 5, 6].map(n => boton(String(n), () => enviar('dividir', { cuenta:c.clave, partes:c.n === n ? 0 : n }), c.n === n ? 'on' : ''))));
+    if (c.n) { const cuota = Math.min(c.cuota, c.total); div.append(el('div', `Cada uno paga ${soles(c.cuota)}`, 'resalta-monto'), ...formas(cuota, 'una parte,')); }
+  }
+  if (modo === 'otro') {
+    div.append(el('div', `Falta ${soles(c.total)}. Elige la forma y escribe cuánto pagó.`, 'suave'), fl(...['efectivo', 'tarjeta', 'yape'].map(f => botonPago(f, async () => { const v = prompt(`¿Cuánto pagó con ${NOMBRES_PAGO[f]}? Falta ${soles(c.total)}`); if (!v) return; const m = v.replace(',', '.'); if (f === 'yape') { if (await enviar('esperar', { cuenta:c.clave, monto:m })) mostrar(`${c.nombre}: esperando el Yape o Plin de S/ ${m}`, true); } else enviar(f, { cuenta:c.clave, monto:m }); }))));
+  }
+  if (modo === 'suyo' && platosDe === c.clave) {
+    const lineas = c.pedidos.flatMap(q => q.lineas.map(l => ({ ...l, k:q.id + '-' + l.id })));
+    const suma = Math.round(lineas.reduce((s, l) => s + (elegidos[l.k] || 0) * l.precio, 0) * 100) / 100;
+    div.append(el('div', 'Elige lo que consumió esta persona', 'suave'));
+    for (const l of lineas) {
+      const m = el('div'); m.style.whiteSpace = 'nowrap';
+      const mover = x => () => { elegidos[l.k] = Math.max(0, Math.min(l.cant, (elegidos[l.k] || 0) + x)); pintar(); };
+      m.append(boton('−', mover(-1)), el('strong', ` ${elegidos[l.k] || 0}/${l.cant} `), boton('+', mover(1)));
+      div.append(fila(bloque(l.nombre, soles(l.precio)), m));
+    }
+    div.append(fila(el('strong', 'Esta persona'), el('span', soles(suma), 'monto')));
+    if (suma > 0) div.append(...formas(suma, 'pagó'));
+  }
+  d.append(div);
+  return d;
 }
 
 function pintarCocina() {
@@ -265,9 +377,94 @@ function pintarCocina() {
   document.querySelector('nav [data-v=cocina]').dataset.n = cola.length || '';
 }
 
+// Pedidos agrupados por mesa. Salón muestra solo lo que falta cobrar; Cobros, lo ya cobrado.
+let filtroSalon = 'todos', filtroCobros = 'todos', huellaPedidos = '', huellaCobradas = '';
+const abiertos = new Set();
+const nombresFiltro = { todos:'Todos', mesas:'Mesas', llevar:'Para llevar' };
+const destinoOk = (f, mesa) => f === 'todos' || (f === 'mesas' ? !!mesa : !mesa);
+function gruposDePedidos() {
+  const grupos = [], abierto = new Map(); // mesa -> grupo que sigue en curso
+  for (const q of vigentes()) {
+    const ab = abonosDe(q).map(a => a.id), g = q.mesa ? abierto.get(q.mesa) : null;
+    const sigue = g && (g.pedidos.some(x => !x.pagado || x.cocina !== 'entregado') || !q.pagado || g.abonos.some(a => ab.includes(a)));
+    const grupo = sigue ? g : { clave:q.mesa ? 'm' + q.mesa + '-' + q.id : 'p' + q.id, mesa:q.mesa, pedidos:[], abonos:[] };
+    if (!sigue) { grupos.push(grupo); if (q.mesa) abierto.set(q.mesa, grupo); }
+    grupo.pedidos.push(q); grupo.abonos.push(...ab);
+  }
+  const redondo = n => Math.round(n * 100) / 100;
+  return grupos.map(g => {
+    const total = redondo(g.pedidos.reduce((s, q) => s + q.total, 0));
+    const pagos = datos.abonos.filter(a => g.abonos.includes(a.id));
+    const cobrado = redondo(g.pedidos.reduce((s, q) => s + (q.pagado ? q.total : abonosDe(q).reduce((x, a) => x + a.partes.filter(p => p.pedidoId === q.id).reduce((y, p) => y + p.monto, 0), 0)), 0));
+    const formas = [...new Set([...pagos.map(a => a.forma), ...g.pedidos.filter(q => q.pagado && !abonosDe(q).length).map(q => pagoDe(q) ? 'yape' : q.forma)])];
+    return { ...g, total, cobrado, falta:redondo(total - cobrado), formas, desde:g.pedidos[0].hora };
+  });
+}
+function barraFiltros(actual, todos, cambiar) {
+  const barra = el('div', null, 'botones filtros');
+  barra.append(...Object.entries(nombresFiltro).map(([k, n]) => boton(n + (k === 'todos' ? '' : ' (' + todos.filter(g => destinoOk(k, g.mesa)).length + ')'), () => cambiar(k), k === actual ? 'on' : '')));
+  return barra;
+}
+const hace = ms => { const m = Math.max(0, Math.round((datos.ahora - ms) / 60000)); return m < 120 ? 'hace ' + m + ' min' : hora(ms); };
+function tarjetaGrupo(g, pendientes) {
+  const caja = el('div', null, 'grupo ' + (pendientes ? 'cobrar' : 'listo')), cab = el('div', null, 'cab');
+  if (g.mesa) caja.dataset.mesa = g.mesa;
+  cab.append(el('h2', g.mesa ? 'Mesa ' + g.mesa : 'Para llevar #' + g.pedidos[0].id), el('span', soles(pendientes ? g.falta : g.total), 'monto'));
+  const estados = el('div', null, 'estados');
+  estados.append(pendientes
+    ? el('span', g.cobrado > 0 ? `Falta · ya pagó ${soles(g.cobrado)}` : 'Por cobrar', 'etiqueta amarilla')
+    : el('span', 'Cobrado' + (g.formas.length ? ' · ' + g.formas.join(' + ') : ''), 'etiqueta verde'));
+  const mostrados = pendientes ? g.pedidos.filter(q => !q.pagado) : g.pedidos;
+  const det = el('details'); det.open = abiertos.has(g.clave);
+  det.ontoggle = () => { if (det.open) abiertos.add(g.clave); else abiertos.delete(g.clave); };
+  const consumo = new Map(); // el mismo plato pedido varias veces se junta
+  for (const q of mostrados) for (const l of q.lineas) { const x = consumo.get(l.id) || { l, cant:0, editable:0 }; x.cant += l.cant; if ((q.cocina || 'pendiente') === 'pendiente') x.editable += l.cant; consumo.set(l.id, x); }
+  const nPlatos = [...consumo.values()].reduce((s, x) => s + x.cant, 0);
+  det.append(el('summary', (pendientes ? 'Ver consumo' : 'Ver detalle') + ` · ${nPlatos} plato${nPlatos === 1 ? '' : 's'} · ${pendientes ? hace(g.desde) : hora(g.desde)}`));
+  const clave = g.mesa ? 'm' + g.mesa : 'p' + g.pedidos[0].id;
+  const tachito = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  for (const { l, cant, editable } of consumo.values()) {
+    if (!pendientes) { det.append(fila(el('div', `${cant}× ${l.nombre}`), el('strong', soles(cant * l.precio)))); continue; }
+    const cambio = delta => () => enviar('cambiar', { cuenta:clave, platoId:l.id, delta }), mando = el('div', null, 'cantidad');
+    const quitar = el('button', null, 'icono'); quitar.innerHTML = tachito; quitar.title = 'Quitar ' + l.nombre; quitar.setAttribute('aria-label', 'Quitar ' + l.nombre); quitar.onclick = cambio(-editable);
+    const menos = boton('−', cambio(-1)); menos.disabled = quitar.disabled = !editable;
+    mando.append(menos, el('strong', String(cant)), boton('+', cambio(1)), quitar);
+    const yaCocinado = cant - editable;
+    det.append(fila(bloque(l.nombre, soles(l.precio) + ' c/u · ' + soles(cant * l.precio) + (yaCocinado ? ` · ${yaCocinado} ya cocinado${yaCocinado > 1 ? 's' : ''}` : '')), mando));
+  }
+  for (const q of mostrados) if (q.nota) det.append(el('div', `Indicación #${q.id}: ${q.nota}`, 'suave'));
+  const vistos = new Set();
+  for (const q of mostrados) {
+    const abonos = abonosDe(q), antiguo = !abonos.length && pagoDe(q);
+    for (const a of abonos) if (!vistos.has(a.id)) { vistos.add(a.id); det.append(fila(el('div', textoAbono(a), 'suave'), boton('Deshacer', () => enviar('deshacer', { abonoId:a.id })))); }
+    if (antiguo) det.append(fila(el('div', quienPago(antiguo), 'suave'), boton('Deshacer', () => enviar('deshacer', { pagoId:antiguo.id }))));
+  }
+  const cuenta = pendientes && cuentasPendientes().find(c => c.clave === (g.mesa ? 'm' + g.mesa : 'p' + g.pedidos[0].id));
+  caja.append(cab, estados);
+  if (cuenta) caja.append(vistaCuenta(cuenta), boton('Agregar platos' + (g.mesa ? ' a la mesa ' + g.mesa : ''), () => { destino = g.mesa || 0; abrirNuevo(); }, 'ancho'));
+  caja.append(det);
+  return caja;
+}
+function pintarPedidos() {
+  const todos = gruposDePedidos(), pendientes = todos.filter(g => g.falta > 0), cobradas = todos.filter(g => g.falta <= 0);
+  const lista = pendientes.filter(g => destinoOk(filtroSalon, g.mesa)).sort((a, b) => a.desde - b.desde);
+  const verCobradas = cobradas.filter(g => destinoOk(filtroCobros, g.mesa)).sort((a, b) => b.desde - a.desde).slice(0, 30);
+  const entregas = [...new Set(vigentes().filter(q => q.mesa).map(q => q.mesa))].filter(n => !datos.cuentas.some(c => c.mesa === n)).map(n => vigentes().filter(q => q.mesa === n && q.pagado && q.cocina && q.cocina !== 'entregado')).filter(l => l.length && filtroSalon !== 'llevar');
+  const huella = JSON.stringify([lista.map(g => [g.clave, g.falta, g.pedidos.map(q => q.id + ':' + q.pagado)]), datos.cuentas, entregas.map(l => l.map(q => q.id + q.cocina)), platosDe, elegidos, modoDiv, datos.pagos.length, filtroSalon, [...abiertos], Math.floor(datos.ahora / 60000)]);
+  if (huella !== huellaPedidos) {
+    huellaPedidos = huella;
+    $('#pedidos').replaceChildren(barraFiltros(filtroSalon, pendientes, k => { filtroSalon = k; pintar(); }), ...lista.map(g => tarjetaGrupo(g, true)), ...entregas.map(vistaEntrega),
+      ...(lista.length || entregas.length ? [] : [el('div', pendientes.length ? 'No hay cuentas pendientes con este filtro.' : 'Nada por cobrar. Lo ya cobrado está en Cobros.', 'suave')]));
+  }
+  const huella2 = JSON.stringify([verCobradas.map(g => [g.clave, g.total, g.formas, g.pedidos.map(q => q.id)]), filtroCobros, [...abiertos], datos.pagos.length]);
+  if (huella2 !== huellaCobradas) {
+    huellaCobradas = huella2;
+    $('#cobradas').replaceChildren(...verCobradas.map(g => tarjetaGrupo(g, false)), ...(verCobradas.length ? [] : [el('div', 'Todavía no hay cuentas cobradas.', 'suave')]));
+  }
+  $('#filtros-cobros').replaceChildren(barraFiltros(filtroCobros, cobradas, k => { filtroCobros = k; huellaPagos = ''; pintar(); }));
+}
+
 function pintar() {
-  const sueltos = datos.pagos.filter(p => !p.pedidoId && !p.ajeno).length;
-  document.querySelector('nav [data-v=cobros]').dataset.n = sueltos || '';
   pintarSalon();
   pintarCocina();
   const seg = Math.round((datos.ahora - datos.ultimaSenal) / 1000);
@@ -280,47 +477,101 @@ function pintar() {
     $('#estado').className = 'estado ok';
     $('#estado').textContent = u ? 'Conectado · último pago ' + hora(u.hora) : 'Conectado · esperando pagos';
   }
-  $('#pagos').replaceChildren(...[...datos.pagos].reverse().map(p => {
-    const caja = el('div');
-    const de = datos.pedidos.find(q => q.id === p.pedidoId);
-    caja.append(fila(bloque(p.nombre, `${hora(p.hora)}${p.codigo ? ' · código ' + p.codigo : ''} · ${p.pedidoId ? (de ? nombreDestino(de) : 'pedido #' + p.pedidoId) : p.ajeno ? 'no es de la pollería' : 'sin pedido'}`), el('span', soles(p.monto), 'monto')));
-    if (!p.pedidoId) { const x = el('button', p.ajeno ? 'Sí es de la pollería' : 'No es de la pollería', 'ancho'); x.onclick = () => enviar('ajeno', { pagoId:p.id }); caja.append(x); }
-    if (!p.pedidoId && !p.ajeno) for (const c of cuentasPendientes().filter(c => c.total === p.monto)) caja.append(boton(`Confirmar: es de ${c.nombre}`, () => enviar('asociar', { pagoId:p.id, cuenta:c.clave }), 'ancho'));
+  // Visibles: ya asociados, o que una cuenta abierta está esperando. El resto queda plegado.
+  const cuentasAbiertas = cuentasPendientes();
+  const loEspera = p => cuentasAbiertas.some(c => p.monto === c.total || (p.monto < c.total && (p.monto === c.cuota || c.esperados.includes(p.monto))));
+  const visible = p => !p.ajeno && (p.pedidoId || loEspera(p));
+  const tarjetaPago = p => {
+    const de = datos.pedidos.find(q => q.id === p.pedidoId), exacta = cuentasAbiertas.filter(c => c.total === p.monto);
+    const estado = p.ajeno ? 'ignorado' : p.pedidoId ? 'ok' : loEspera(p) ? 'atencion' : 'revisar';
+    const caja = el('div', null, 'pago ' + estado);
+    const donde = p.pedidoId ? (de ? nombreDestino(de) : 'pedido #' + p.pedidoId) : p.ajeno ? 'no es de la pollería' : loEspera(p) ? 'elige a qué mesa corresponde' : 'ninguna cuenta lo espera';
+    const cab = el('div', null, 'cab');
+    cab.append(bloque(p.nombre, [hora(p.hora), p.codigo && 'código ' + p.codigo, donde].filter(Boolean).join(' · ')), el('span', soles(p.monto), 'monto'));
+    caja.append(cab);
+    if (p.pedidoId) return caja;
+    if (p.ajeno) { caja.append(boton(p.ignorado ? `Dejar de ignorar a ${p.nombre}` : 'Sí es de la pollería', () => enviar(p.ignorado ? 'dejarDeIgnorar' : 'ajeno', { pagoId:p.id }))); return caja; }
+    const posibles = cuentasAbiertas.filter(c => c.total >= p.monto).sort((a, b) => (b.total === p.monto) - (a.total === p.monto));
+    if (exacta.length === 1) caja.append(boton(`Confirmar: es de ${exacta[0].nombre}`, () => enviar('asociar', { pagoId:p.id, cuenta:exacta[0].clave }), 'principal'));
+    if (posibles.length) {
+      // Una sola lista, crezca lo que crezca el número de mesas.
+      const lista = el('select'); lista.append(el('option', exacta.length === 1 ? 'Otra mesa…' : 'Asignar a una mesa…'));
+      for (const c of posibles.filter(c => !(exacta.length === 1 && c === exacta[0]))) { const o = el('option', c.total === p.monto ? `${c.nombre} · coincide` : `${c.nombre} · abona, faltarían ${soles(c.total - p.monto)}`); o.value = c.clave; lista.append(o); }
+      lista.onchange = () => { if (lista.value) enviar('asociar', { pagoId:p.id, cuenta:lista.value }); };
+      if (lista.options.length > 1) caja.append(lista);
+    }
+    const mas = el('details', null, 'mas');
+    mas.append(el('summary', 'Más opciones'), boton('No es de la pollería', () => enviar('ajeno', { pagoId:p.id })), boton(`Ignorar siempre a ${p.nombre}`, () => { if (confirm(`¿Ignorar siempre los pagos de ${p.nombre}?`)) enviar('ignorarRemitente', { pagoId:p.id }); }));
+    caja.append(mas);
     return caja;
-  }));
-  if (!datos.pagos.length) $('#pagos').append(el('div', 'Todavía no hay pagos.', 'suave'));
+  };
+  const lista = f => [...datos.pagos].reverse().filter(f);
+  const pintarZona = (div, resumen, ps, vacio) => {
+    $(div).replaceChildren(...ps.map(tarjetaPago));
+    $(resumen).hidden = !ps.length && !vacio;
+  };
+  // Solo se redibuja si cambió algo, para que la lista desplegable no se cierre sola.
+  const huella = JSON.stringify([datos.pagos, cuentasAbiertas, filtroCobros]);
+  if (huella !== huellaPagos) {
+    huellaPagos = huella;
+    const pasa = p => { const q = p.pedidoId && datos.pedidos.find(x => x.id === p.pedidoId); return !q || destinoOk(filtroCobros, q.mesa); };
+    $('#pagos').replaceChildren(...lista(p => visible(p) && pasa(p)).map(tarjetaPago));
+    if (!lista(p => visible(p) && pasa(p)).length) $('#pagos').append(el('div', datos.pagos.length ? 'Ningún pago espera una cuenta ahora.' : 'Todavía no hay pagos.', 'suave'));
+    const porRevisar = lista(p => !p.ajeno && !visible(p)), ignorados = lista(p => p.ajeno);
+    $('#revisar summary').textContent = `Por revisar (${porRevisar.length}): pagos que ninguna cuenta espera`;
+    $('#ignorados summary').textContent = `Ignorados (${ignorados.length}): no son de la pollería`;
+    pintarZona('#pagos-revisar', '#revisar', porRevisar);
+    pintarZona('#pagos-ignorados', '#ignorados', ignorados);
+  }
+  document.querySelector('nav [data-v=cobros]').dataset.n = lista(p => !p.ajeno && !p.pedidoId && loEspera(p)).length || '';
 
-  $('#pedidos').replaceChildren(...[...vigentes()].reverse().map(p => {
-    const caja = el('div'), pago = pagoDe(p);
-    const situacion = !p.pagado ? 'PENDIENTE' : pago ? (pago.auto ? 'Pagado (automático)' : 'Pagado (confirmado)') : 'pagado en efectivo';
-    caja.append(fila(bloque(`#${p.id} · ${nombreDestino(p)} · ${platos(p).join(', ')}`, `${hora(p.hora)} · ${situacion}`), el('strong', soles(p.total))));
-    if (pago) caja.append(fila(el('div', quienPago(pago), 'suave'), boton('Deshacer', () => enviar('deshacer', { pagoId:pago.id }))));
-    if (!p.pagado) caja.append(boton('Anular pedido', () => { if (confirm(`¿Anular el pedido #${p.id} de ${nombreDestino(p)}?`)) enviar('anular', { pedidoId:p.id }); }, 'ancho'));
-    return caja;
-  }));
-  if (!datos.pedidos.length) $('#pedidos').append(el('div', 'Todavía no hay pedidos.', 'suave'));
+  pintarPedidos();
 
   const suma = (l, k) => l.reduce((s, x) => s + x[k], 0);
   const pagados = vigentes().filter(p => p.pagado);
   const vendidos = {};
   pagados.forEach(p => p.lineas.forEach(l => vendidos[`${l.cat}: ${l.nombre}`] = (vendidos[`${l.cat}: ${l.nombre}`] || 0) + l.cant));
+  // Lo cobrado sale de los abonos; los pedidos pagados antes de que existieran se cuentan por su total.
+  const cobros = datos.abonos.flatMap(a => a.partes.map(x => ({ monto:x.monto, forma:a.forma, q:datos.pedidos.find(q => q.id === x.pedidoId) })));
+  for (const q of pagados) if (!abonosDe(q).length) cobros.push({ monto:q.total, forma:pagoDe(q) ? 'yape' : q.forma, q });
+  const cobrado = f => soles(suma(cobros.filter(f), 'monto'));
   const cifras = [
-    ['Ventas pagadas', soles(suma(pagados, 'total'))],
-    ['· con Yape', soles(suma(pagados.filter(p => p.forma === 'yape'), 'total'))],
-    ['· en efectivo', soles(suma(pagados.filter(p => p.forma === 'efectivo'), 'total'))],
-    ['Ventas en mesas', soles(suma(pagados.filter(p => p.mesa), 'total'))],
-    ['Ventas para llevar', soles(suma(pagados.filter(p => !p.mesa), 'total'))],
-    ['Pedidos pendientes', soles(suma(vigentes().filter(p => !p.pagado), 'total'))],
+    ['Cobrado', cobrado(() => true)],
+    ['· con Yape', cobrado(x => x.forma === 'yape')],
+    ['· en efectivo', cobrado(x => x.forma === 'efectivo')],
+    ['· con tarjeta', cobrado(x => x.forma === 'tarjeta')],
+    ['Cobrado en mesas', cobrado(x => x.q?.mesa)],
+    ['Cobrado para llevar', cobrado(x => !x.q?.mesa)],
+    ['Falta cobrar', soles(suma(datos.cuentas, 'total'))],
     ['Yapes sin pedido', soles(suma(datos.pagos.filter(p => !p.pedidoId && !p.ajeno), 'monto'))],
     ...Object.entries(vendidos).sort((a, b) => b[1] - a[1]).map(([n, c]) => [n, c + ' vendidos']),
   ];
   $('#cifras').replaceChildren(...cifras.map(([a, b]) => fila(el('span', a), el('strong', b))));
+  pintarCaja();
 }
+
+// Gastos y cierre del día. Los campos escritos no se vuelven a pintar; solo las listas y la cuenta de caja.
+const fechaCorta = ms => new Date(ms - 5 * 3600000).toISOString().slice(5, 10).split('-').reverse().join('/');
+function pintarCaja() {
+  const gastos = [...(datos.gastos || [])].reverse().slice(0, 30);
+  $('#gastos').replaceChildren(...(gastos.length ? gastos.map(g => fila(bloque(g.concepto, fechaCorta(g.hora) + ' ' + hora(g.hora) + ' · ' + (g.pagado === 'yape' ? 'Yape' : 'efectivo')), (() => { const d = el('div'); d.append(el('strong', soles(g.monto)), boton('Quitar', () => enviar('quitarGasto', { gastoId:g.id }))); return d; })())) : [el('div', 'Todavía no hay gastos.', 'suave')]));
+  const h = datos.hoy || { yape:0, efectivo:0, tarjeta:0, gastosEfectivo:0, gastosYape:0 };
+  const esperado = Math.round(((Number($('#c-inicial').value) || 0) + h.efectivo - h.gastosEfectivo) * 100) / 100, contado = $('#c-contado').value === '' ? null : Number($('#c-contado').value);
+  const lineas = [['Cobrado con Yape', soles(h.yape)], ['Cobrado en efectivo', soles(h.efectivo)], ['Cobrado con tarjeta', soles(h.tarjeta)], ['Gastado en efectivo', soles(h.gastosEfectivo)], ['Gastado con Yape', soles(h.gastosYape)], ['Efectivo que debería haber en caja', soles(esperado)]];
+  if (contado !== null) lineas.push(['Diferencia con lo contado', (contado - esperado >= 0 ? '+' : '') + soles(contado - esperado)]);
+  $('#cierre-hoy').replaceChildren(el('div', 'Hoy, ' + fechaCorta(datos.ahora) + ':', 'suave'), ...lineas.map(([a, b]) => fila(el('span', a), el('strong', b))));
+  $('#cierres').replaceChildren(...(datos.cierres || []).slice(0, 14).map(c => fila(bloque('Cierre ' + c.fecha.slice(5).split('-').reverse().join('/'), 'Esperado ' + soles(c.esperado) + ' · contado ' + soles(c.contado) + (c.responsable ? ' · ' + c.responsable : '')), el('strong', (c.diferencia >= 0 ? '+' : '') + soles(c.diferencia)))));
+}
+for (const id of ['#c-inicial', '#c-contado']) $(id).oninput = () => datos && pintarCaja();
+const gastar = async pagado => { await enviar('gasto', { concepto:$('#g-concepto').value, monto:$('#g-monto').value, pagado }); $('#g-concepto').value = ''; $('#g-monto').value = ''; };
+$('#g-efectivo').onclick = () => gastar('efectivo');
+$('#g-yape').onclick = () => gastar('yape');
+$('#c-cerrar').onclick = async () => { await enviar('cierre', { inicial:$('#c-inicial').value, contado:$('#c-contado').value, responsable:$('#c-resp').value }); $('#c-contado').value = ''; };
 
 function recibir(nuevo) {
   const primera = !datos;
   datos = JSON.parse(JSON.stringify(nuevo));
-  if (vistos) datos.pagos.filter(p => !vistos.has(p.id)).forEach(p => { avisar(p); if (p.pedidoId) mostrar(`Pagado: ${nombreDestino(datos.pedidos.find(q => q.id === p.pedidoId) || datos.pagos[0])} · ${quienPago(p)}`, true); });
+  if (vistos) datos.pagos.filter(p => !vistos.has(p.id) && !p.ajeno && (p.pedidoId || datos.cuentas.some(c => p.monto <= c.total))).forEach(p => { avisar(p); if (p.pedidoId) mostrar(`Pagado: ${nombreDestino(datos.pedidos.find(q => q.id === p.pedidoId) || datos.pagos[0])} · ${quienPago(p)}`, true); });
   vistos = new Set(datos.pagos.map(p => p.id));
   if (primera) pintarCarta();
   pintar();
@@ -344,12 +595,12 @@ if (window.speechSynthesis) speechSynthesis.onvoiceschanged = listarVoces;
 $('#simular').onclick = () => enviar('pago', { nombre:$('#nombre').value, monto:$('#monto').value });
 $('#encendido').onchange = e => { if (e.target.checked) enviar('senal'); };
 setInterval(() => { if ($('#encendido').checked) enviar('senal'); else if (motor) recibir(motor.foto()); }, 10000);
-$('#ejemplo').onclick = () => { const l = cuentasPendientes(), c = l.find(x => destino ? x.mesa === destino : !x.mesa) || l.at(-1); enviar('pago', { nombre:'Cliente de ejemplo', monto:c ? c.total : 45 }); };
+$('#ejemplo').onclick = () => { const l = cuentasPendientes(), c = l.find(x => destino ? x.mesa === destino : !x.mesa) || l.at(-1); enviar('pago', { nombre:'Cliente de ejemplo', monto:c ? c.esperados[0] || Math.min(c.cuota || c.total, c.total) : 45 }); };
 if (MODO === 'familia') { $('#cobros details').open = true; $('#ejemplo').hidden = false; $('#encendido').checked = true; }
 if (MODO === 'nube') {
   const consultar = async () => {
-    try { const r = await fetch('/api/estado', { cache:'no-store' }); if (!r.ok) throw 0; recibir(await r.json()); }
-    catch { $('#estado').className = 'estado'; $('#estado').textContent = 'Sin conexión: confirmar los pagos llamando'; }
+    try { const r = await fetch('/api/estado', { cache:'no-store' }); if (!r.ok) throw r.status; recibir(await r.json()); }
+    catch (e) { $('#estado').className = 'estado'; $('#estado').textContent = e === 401 ? 'La página pide la clave otra vez: ciérrala, ábrela de nuevo en Safari e ingrésala' : 'Sin conexión (' + (typeof e === 'number' ? 'error ' + e : e?.message || 'sin red') + '): confirmar los pagos llamando'; }
   };
   consultar(); setInterval(consultar, 4000);
 }
@@ -359,9 +610,13 @@ else {
   eventos.onmessage = e => recibir(JSON.parse(e.data));
   eventos.onerror = () => { $('#estado').className = 'estado'; $('#estado').textContent = 'Sin conexión con el servidor'; };
 }
-document.querySelectorAll('[data-forma]').forEach(b => b.onclick = async () => {
-  if (await enviar('pedido', { items:cantidades, forma:b.dataset.forma, mesa:destino, nota:$('#indicacion').value })) { Object.keys(cantidades).forEach(k => delete cantidades[k]); $('#indicacion').value = ''; pintarCarta(); mostrar('Pedido enviado a cocina · ' + (destino ? 'Mesa ' + destino : 'Para llevar'), true); }
-});
+async function enviarPedido(pagar) {
+  if (await enviar('pedido', { items:cantidades, pagar, mesa:destino, nota:$('#indicacion').value })) {
+    Object.keys(cantidades).forEach(k => delete cantidades[k]); $('#indicacion').value = ''; pintarCarta();
+    mostrar('Pedido enviado a cocina · ' + (destino ? 'Mesa ' + destino : 'Para llevar'), true); $('#nuevo').open = false;
+  }
+}
+$('#enviar').onclick = () => enviarPedido();
 </script>
 </body>
 </html>

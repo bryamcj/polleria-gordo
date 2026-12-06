@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { enviarAHoja } from './hoja.js';
 // Receptor en Cloudflare Workers + D1. Sin las dos claves configuradas no sirve nada.
 const texto = (t, status = 200, extra = {}) => new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra } });
 
@@ -32,19 +33,19 @@ export default function crearReceptor({ carta, html, crearMotor }) {
   }
 
   // Reintenta si otro equipo guardó entre la lectura y la escritura.
-  async function aplicar(db, accion, cuerpo) {
+  async function aplicar(db, accion, cuerpo, env, ctx) {
     for (let i = 0; i < 5; i++) {
       const fila = await cargar(db);
       const motor = crearMotor(carta, JSON.parse(fila.datos));
       motor.acciones[accion](cuerpo);
       const r = await db.prepare('UPDATE estado SET version = version + 1, datos = ?1 WHERE id = 1 AND version = ?2').bind(JSON.stringify(motor.guardar()), fila.version).run();
-      if (r.meta.changes === 1) return;
+      if (r.meta.changes === 1) { if (ctx && env) ctx.waitUntil(enviarAHoja(env, motor.foto(), Date.now() - 36 * 3600000)); return; }
     }
     throw new Error('Hay muchos cambios a la vez. Intenta de nuevo.');
   }
 
   return {
-    async fetch(req, env) {
+    async fetch(req, env, ctx) {
       if (!(env.CLAVE_VER?.length >= 12 && env.CLAVE_ENVIO?.length >= 12)) return texto('Falta configurar las claves.', 503);
       const url = new URL(req.url);
       const auth = req.headers.get('Authorization') || '';
@@ -60,7 +61,7 @@ export default function crearReceptor({ carta, html, crearMotor }) {
           if (req.method !== 'POST' || !esJson) return texto('Se espera POST con JSON.', 400);
           const aviso = leerAviso((await leerCuerpo()).texto);
           if (!aviso) return texto('Ignorado: no se reconoció como un yapeo recibido.', 422);
-          await aplicar(env.DB, 'aviso', aviso);
+          await aplicar(env.DB, 'aviso', aviso, env, ctx);
           return texto(`Recibido: S/ ${aviso.monto.toFixed(2)}`);
         }
         if (!await igual(claveBasica(auth), env.CLAVE_VER)) return texto('Acceso restringido.', 401, { 'WWW-Authenticate': 'Basic realm="Pedidos y caja", charset="UTF-8"' });
@@ -69,10 +70,15 @@ export default function crearReceptor({ carta, html, crearMotor }) {
           const motor = crearMotor(carta, JSON.parse((await cargar(env.DB)).datos));
           return Response.json(motor.foto(), { headers: { 'Cache-Control': 'no-store' } });
         }
+        if (req.method === 'POST' && url.pathname === '/api/hoja') { // envía todo el historial guardado
+          const motor = crearMotor(carta, JSON.parse((await cargar(env.DB)).datos));
+          const res = await enviarAHoja(env, motor.foto(), 0);
+          return Response.json(res, { status: res.ok ? 200 : res.omitido ? 503 : 502, headers: { 'Cache-Control': 'no-store' } });
+        }
         const accion = url.pathname.startsWith('/api/') && url.pathname.slice(5);
         const origen = req.headers.get('Origin');
-        if (req.method === 'POST' && ['senal', 'pago', 'pedido', 'asociar', 'ajeno', 'deshacer', 'cobrar', 'efectivo', 'cocina', 'anular'].includes(accion) && esJson && (!origen || origen === url.origin)) {
-          await aplicar(env.DB, accion, await leerCuerpo());
+        if (req.method === 'POST' && ['senal', 'pago', 'pedido', 'asociar', 'ajeno', 'deshacer', 'cobrar', 'efectivo', 'cocina', 'anular', 'dividir', 'esperar', 'ignorarRemitente', 'dejarDeIgnorar', 'tarjeta', 'gasto', 'quitarGasto', 'cierre', 'cambiar'].includes(accion) && esJson && (!origen || origen === url.origin)) {
+          await aplicar(env.DB, accion, await leerCuerpo(), env, ctx);
           return new Response(null, { status: 204 });
         }
         return texto('No encontrado.', 404);
