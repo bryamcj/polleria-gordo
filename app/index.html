@@ -31,6 +31,7 @@
   footer { text-align:center; padding:12px; }
   header .g { height:34px; max-width:92%; }
   header { position:relative; }
+  #conexion { position:absolute; left:10px; top:50%; transform:translateY(-50%); padding:4px; background:none; border:0; line-height:0; cursor:pointer; } #conexion svg { width:34px; height:34px; display:block; }
   #sonido { position:absolute; right:10px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:6px; padding:8px 4px; background:none; border:0; color:#fff; }
   #sonido svg { width:20px; height:20px; }
   #sonido i { position:relative; width:38px; height:22px; border-radius:11px; background:#ffffff40; transition:background .2s; }
@@ -91,7 +92,7 @@
 </style>
 </head>
 <body>
-<header><img class="g" id="logo" alt=""><div id="negocio"></div><button id="sonido" role="switch" aria-checked="false" aria-label="Sonido y voz"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/><path class="mudo" d="M17 9l5 6M22 9l-5 6"/></svg><i></i></button></header>
+<header><button id="conexion" aria-label="Estado del dispositivo" title="Estado del dispositivo"></button><img class="g" id="logo" alt=""><div id="negocio"></div><button id="sonido" role="switch" aria-checked="false" aria-label="Sonido y voz"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/><path class="mudo" d="M17 9l5 6M22 9l-5 6"/></svg><i></i></button></header>
 <main>
   <div class="card suave" id="demo" hidden>Demostración: los pagos son de ejemplo, cada equipo ve solo lo suyo y se borra al recargar.</div>
   <div id="aviso" class="estado" role="alert" hidden></div>
@@ -101,7 +102,7 @@
     <button data-v="cobros"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="24" height="42" rx="5"/><path d="M17 39h8"/><circle cx="33" cy="20" r="12" fill="var(--amarillo)" stroke="var(--amarillo)"/><text x="33" y="25" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="13" fill="#2C2826" stroke="none">S/</text></svg>Cobros</button>
     <button data-v="resumen"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h30v40l-5-3-5 3-5-3-5 3-5-3-5 3z"/><g transform="translate(14 6) scale(.5)"><path fill="currentColor" d="M27 4c7 0 12 5 11 11-1 6-8 10-14 9l-4 4-5-5 4-4c-1-7 2-15 8-15z"/><path d="M17 22l-5 5"/><circle cx="9" cy="26" r="2.5" fill="currentColor"/><circle cx="13" cy="31" r="2.5" fill="currentColor"/></g><path d="M16 27h16M16 34h16"/></svg>Resumen</button>
   </nav>
-  <div id="estado" class="estado">Conectando…</div>
+  <div id="estado" class="estado" hidden>Conectando…</div>
 
   <section id="cobros" hidden>
     <div class="card" id="ajustes" hidden><label class="suave">Voz de los avisos<select id="voz"></select></label><button class="ancho" id="probar">Escuchar prueba</button></div>
@@ -473,6 +474,17 @@ function pintarPedidos() {
   $('#filtros-cobros').replaceChildren(barraFiltros(filtroCobros, cobradas, k => { filtroCobros = k; huellaPagos = ''; pintar(); }));
 }
 
+// Icono de conexión (arriba a la izquierda): celular con círculo y marca. Verde con ✓, rojo con ✗, gris con ✗ si nunca ha avisado.
+const COLORES_CONEXION = { ok:'#34c26b', mal:'#ef4b4b', neutro:'#b9b2ab' };
+function pintarConexion(clase, texto) {
+  const b = $('#conexion'), c = COLORES_CONEXION[clase] || COLORES_CONEXION.neutro;
+  const marca = clase === 'ok' ? '<path d="M15.6 21.2l2.2 2.2 4.2-4.6" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'
+    : '<path d="M16 18.6l5.4 5.4M21.4 18.6L16 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>';
+  b.innerHTML = `<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4.5" y="2" width="13" height="22" rx="2.6" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="11" cy="20.6" r="1" fill="#fff"/><circle cx="18.7" cy="21.3" r="6.4" fill="${c}" stroke="#2C2826" stroke-width="1.6"/>${marca}</svg>`;
+  b.dataset.estado = clase; b.dataset.texto = texto; b.setAttribute('aria-label', texto); b.title = texto;
+}
+$('#conexion').onclick = () => { const b = $('#conexion'); mostrar(b.dataset.texto || 'Sin datos todavía', b.dataset.estado === 'ok'); };
+pintarConexion('neutro', 'Conectando…');
 function pintar() {
   pintarSalon();
   pintarCocina();
@@ -485,10 +497,12 @@ function pintar() {
   const ok = ref && seg < umbral;
   const hace = seg < 90 ? `${seg} s` : seg < 5400 ? `${Math.round(seg / 60)} min` : `${Math.round(seg / 3600)} h`;
   const nuncaLatio = nube && !datos.ultimoLatido;
-  $('#estado').className = 'estado' + (ok ? ' ok' : nuncaLatio ? ' neutro' : '');
+  const clase = ok ? 'ok' : nuncaLatio ? 'neutro' : 'mal';
   $('#estado').textContent = ok ? `Dispositivo conectado · señal hace ${hace}`
     : nuncaLatio ? (ultimoAviso ? `Último aviso de Yape o Plin: ${hora(ultimoAviso.hora)}. Toca «Probar conexión» en el iPhone para ver el verde.` : 'Esperando el primer aviso del celular de cobros.')
-    : `Celular de cobros sin señal desde hace ${hace}: confirmar los pagos llamando`;  // Visibles: ya asociados, o que una cuenta abierta está esperando. El resto queda plegado.
+    : ref ? `Celular de cobros sin señal desde hace ${hace}: confirmar los pagos llamando` : 'Celular de cobros sin señal: confirmar los pagos llamando';
+  pintarConexion(clase, $('#estado').textContent);
+  // Visibles: ya asociados, o que una cuenta abierta está esperando. El resto queda plegado.
   const cuentasAbiertas = cuentasPendientes();
   const loEspera = p => cuentasAbiertas.some(c => p.monto === c.total || (p.monto < c.total && (p.monto === c.cuota || c.esperados.includes(p.monto))));
   const visible = p => !p.ajeno && (p.pedidoId || loEspera(p));
