@@ -17,7 +17,7 @@ La clave de envío va **solo en ese celular**. No la pegues en chats ni en la p�
 ## Cómo funciona
 
 1. Llega una notificación de Yape o de un banco con Plin.
-2. MacroDroid la lee y la manda por internet al receptor (`/api/notificacion`) con la clave de envío.
+2. MacroDroid la lee y la manda por internet al receptor (`/api/notificacion?cada=1`) con la clave de envío.
 3. El receptor se queda con **nombre, monto y medio** (y el código de seguridad de Yape) y descarta el resto. Solo acepta pagos **recibidos**; ignora los que el celular envía.
 4. La página asocia el pago a la cuenta que lo espera. Si hay dudas, queda en «Por revisar».
 5. Cada minuto, otra regla manda un **latido** (`/api/latido`). Si pasan 3 minutos sin señal, la página avisa «Celular de cobros sin señal».
@@ -42,7 +42,7 @@ En MacroDroid: **Agregar macro**.
 
 **Acción** → Conectividad → *Solicitud HTTP*:
 - Método: **POST**
-- URL: `https://polleria-gordo-pruebas.bryamcj.workers.dev/api/notificacion`
+- URL: `https://polleria-gordo-pruebas.bryamcj.workers.dev/api/notificacion?cada=1`
 - Encabezados (uno por línea, `nombre:valor`):
   - `Authorization:Bearer TU_CLAVE_DE_ENVIO`
   - `Content-Type:text/plain`

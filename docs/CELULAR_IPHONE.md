@@ -1,43 +1,29 @@
-# Celular de cobros con iPhone: confirmar que está conectado
+﻿# Celular de cobros con iPhone: confirmar que está conectado
 
-El iPhone ya manda los pagos de Yape con un Atajo (ver más abajo si falta crearlo). Lo que no puede hacer, a diferencia de Android, es avisar «sigo vivo» cada minuto: iOS no deja repetir un atajo tan seguido. Por eso hay **dos formas** de ver el verde en la página:
+Tu iPhone ya manda los Yape con el Atajo que tienes. **No hace falta crear otro atajo**: ese mismo sirve para confirmar la conexión.
 
-1. **Cuando entra un pago**, la página se pone verde unos minutos.
-2. **Con el atajo «Probar conexión»**: lo tocas y la barra se pone verde al instante, sin esperar un Yape.
+## Cómo confirmar la conexión (con tu atajo actual)
 
-> Probado en el servidor. **El atajo en sí no se ha probado en un iPhone**: los nombres de los botones de la app Atajos están escritos de memoria y pueden variar un poco según la versión de iOS.
+1. Abre en la laptop la página de pruebas y déjala a la vista.
+2. En el iPhone, abre **Atajos** y **toca a mano** el atajo que manda los Yape (el de la notificación). Al tocarlo no hay ninguna notificación de Yape, así que no registra ningún pago: solo avisa «estoy vivo».
+3. En la laptop, la barra debe ponerse **verde**: «Celular de cobros conectado · señal hace…».
 
-## Atajo «Probar conexión»
+El servidor toma **cualquier** llamada con la clave de envío como señal de vida: un pago, un aviso que no es de pago, o el atajo tocado a mano.
 
-En la app **Atajos** → **+** (nuevo atajo) → nómbralo **Conexión**:
+Si al tocarlo a mano el atajo muestra un error, es porque espera una notificación y no hay ninguna. En ese caso, en el atajo, agrega al comienzo la acción **Si** → «Entrada del atajo» **no tiene ningún valor** → **Texto** `prueba`, para que mande ese texto en su lugar. La página lo recibe, lo ignora como pago y lo cuenta como señal.
 
-1. Agrega la acción **Obtener contenido de URL**.
-2. **URL:** `https://polleria-gordo-pruebas.bryamcj.workers.dev/api/latido?cada=120`
-3. Toca *Mostrar más*:
-   - **Método:** POST
-   - **Encabezados:** agrega `Authorization` con el valor `Bearer ` seguido de tu **clave de envío** (la misma del atajo de los Yape).
-4. Agrega la acción **Mostrar resultado**. Al tocar el atajo debe decir «Señal recibida».
-5. Mantén pulsado el atajo → **Compartir** → **Añadir a pantalla de inicio**, para tenerlo como botón.
+## Cuánto dura el verde
 
-El `cada=120` le dice a la página que este celular avisa «cada unas 2 horas», y la barra se mantiene verde hasta **6 horas** después del último aviso. Si lo vas a tocar menos seguido o más seguido, cambia el número (en minutos).
+El iPhone no puede avisar cada minuto. La página supone que el iPhone avisa **cada unas 2 horas**: se mantiene verde hasta **6 horas** después de la última señal y pasa a **rojo** si no llega nada más. Para cambiarlo, agrega `?cada=N` (minutos) al final de la dirección del atajo, por ejemplo `?cada=60` para 3 horas de verde.
 
-## Que avise solo (opcional)
-
-En Atajos → **Automatización** → **+** → **Personal**:
-
-- **Hora del día** (por ejemplo a la apertura y cada 2 o 3 horas del horario del local, una automatización por cada hora). En cada una: *Ejecutar atajo* → **Conexión**, y desactiva **Preguntar antes de ejecutar**.
-- O **Cargador** (al conectarlo o desconectarlo) o **Abrir app** → Yape.
-
-iOS ejecuta las automatizaciones cuando puede; con el teléfono bloqueado a veces las demora. Por eso la página usa un margen amplio y no se pone en rojo por un retraso corto.
+Por eso conviene tocar el atajo al abrir el local, o crear una automatización por hora (Atajos → Automatización → Personal → **Hora del día** → ejecutar tu atajo, sin preguntar). iOS puede demorarlas con el teléfono bloqueado.
 
 ## Cómo se ve en la página
 
 | Barra | Qué significa |
 |---|---|
-| Verde «conectado · señal hace X» | El celular avisó dentro de su ritmo habitual (o entró un pago hace poco). |
-| Gris «Último aviso de Yape o Plin: HH:MM» | Solo han llegado pagos; todavía no se ha usado «Conexión». |
-| Rojo «sin señal desde hace X» | Había señal y se perdió. Revisa que el iPhone tenga internet y que el atajo siga activo. |
+| Verde «conectado · señal hace X» | Llegó una señal o un pago dentro del plazo. |
+| Gris «Último aviso de Yape o Plin: HH:MM» | Solo han llegado pagos antiguos; ninguna señal reciente. |
+| Rojo «sin señal desde hace X» | Hubo señal y se perdió. Revisa internet y que el atajo siga activo. |
 
-## Atajo de los pagos (el que ya tienes)
-
-Se activa con una automatización **Notificación** de la app de Yape y manda el texto a `https://polleria-gordo-pruebas.bryamcj.workers.dev/api/notificacion` con `Authorization: Bearer <clave de envío>`. Acepta JSON `{"texto": "..."}` o texto simple. Con el iPhone **bloqueado** iOS puede no ejecutarlo; sigue siendo la parte por comprobar de verdad.
+> Probado en el servidor; **no probado con un iPhone real**. Con el iPhone bloqueado, iOS puede no ejecutar el atajo de los pagos: sigue siendo lo que falta comprobar de verdad.

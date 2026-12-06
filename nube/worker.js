@@ -73,7 +73,11 @@ export default function crearReceptor({ carta, html, crearMotor }) {
           if (!await igual(auth, 'Bearer ' + env.CLAVE_ENVIO)) return texto('Clave de envío incorrecta.', 401);
           if (url.pathname === '/api/latido') { await aplicar(env.DB, 'senal', { cada: Number(url.searchParams.get('cada')) }); return texto('Señal recibida'); } // el celular avisa que sigue vivo
           if (req.method !== 'POST' || !(esJson || esTexto)) return texto('Se espera POST con JSON o con texto.', 400);
-          const aviso = leerAviso(esTexto ? (await req.text()).slice(0, 2000) : (await leerCuerpo()).texto);
+          // Cualquier llamada con la clave correcta prueba que el celular está vivo (iPhone: ritmo habitual de 2 h, salvo ?cada=).
+          await aplicar(env.DB, 'senal', { cada: Number(url.searchParams.get('cada')) || 120 });
+          const crudo = esTexto ? (await req.text()).slice(0, 2000) : (await leerCuerpo()).texto;
+          if (!String(crudo || '').trim()) return texto('Señal recibida (sin aviso de pago)'); // atajo tocado a mano: sirve de prueba
+          const aviso = leerAviso(crudo);
           if (!aviso) return texto('Ignorado: no se reconoció como un yapeo o plin recibido.', 422);
           await aplicar(env.DB, 'aviso', aviso, env, ctx);
           return texto(`Recibido: S/ ${aviso.monto.toFixed(2)}`);
