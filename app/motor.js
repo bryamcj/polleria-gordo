@@ -67,7 +67,7 @@ const enCola = q => (q.cocina || 'pendiente') === 'pendiente';
 const buscarPedido = id => estado.pedidos.find(q => q.id === id && !q.anulado) || falla('Pedido no encontrado');
 
 const acciones = {
-  senal() { estado.ultimaSenal = Date.now(); },
+  senal() { estado.ultimaSenal = estado.ultimoLatido = Date.now(); },
   pago({ nombre, monto, codigo, medio }) {
     const m = redondo(Number(monto));
     if (!(m > 0 && m < 100000)) falla('Monto no válido');

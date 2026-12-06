@@ -22,7 +22,7 @@
   .monto { font-size:28px; font-weight:700; white-space:nowrap; }
   .suave { color:var(--suave); font-size:13px; }
   .estado { color:#fff; border-radius:10px; padding:10px; margin-bottom:10px; background:var(--rojo); }
-  .estado.ok { background:var(--verde); }
+  .estado.ok { background:var(--verde); } .estado.neutro { background:#e9e4de; color:var(--oscuro); }
   select { font:inherit; width:100%; padding:12px; margin:4px 0 4px; border:1px solid #ccc; border-radius:10px; background:#fff; }
   input { font:inherit; width:100%; padding:12px; margin:4px 0 10px; border:1px solid #ccc; border-radius:10px; }
   h2 { font-size:16px; margin:4px 0 8px; }
@@ -477,11 +477,14 @@ function pintar() {
   pintarSalon();
   pintarCocina();
   // En la nube el celular avisa que sigue vivo cada minuto (o al recibir un pago); sin aviso en 3 min se marca sin señal.
-  const seg = Math.round((datos.ahora - datos.ultimaSenal) / 1000);
-  const ok = datos.ultimaSenal && seg < (MODO === 'nube' ? 180 : 30);
+  // En la nube solo cuenta el latido del celular de cobros (cada minuto). Nunca recibido: aviso tranquilo; perdido: alarma roja.
+  const ref = MODO === 'nube' ? datos.ultimoLatido : datos.ultimaSenal;
+  const seg = Math.round((datos.ahora - ref) / 1000);
+  const ok = ref && seg < (MODO === 'nube' ? 180 : 30);
   const hace = seg < 90 ? `${seg} s` : `${Math.round(seg / 60)} min`;
-  $('#estado').className = 'estado' + (ok ? ' ok' : '');
-  $('#estado').textContent = ok ? `Celular de cobros conectado · señal hace ${hace}` : 'Celular de cobros sin señal: confirmar los pagos llamando';  // Visibles: ya asociados, o que una cuenta abierta está esperando. El resto queda plegado.
+  const sinConectar = MODO === 'nube' && !ref;
+  $('#estado').className = 'estado' + (ok ? ' ok' : sinConectar ? ' neutro' : '');
+  $('#estado').textContent = ok ? `Celular de cobros conectado · señal hace ${hace}` : sinConectar ? 'Celular de cobros: todavía sin conectar. Los Yape y Plin hay que confirmarlos a mano.' : 'Celular de cobros sin señal: confirmar los pagos llamando';  // Visibles: ya asociados, o que una cuenta abierta está esperando. El resto queda plegado.
   const cuentasAbiertas = cuentasPendientes();
   const loEspera = p => cuentasAbiertas.some(c => p.monto === c.total || (p.monto < c.total && (p.monto === c.cuota || c.esperados.includes(p.monto))));
   const visible = p => !p.ajeno && (p.pedidoId || loEspera(p));
