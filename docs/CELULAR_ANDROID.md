@@ -8,7 +8,7 @@ El celular que **recibe los pagos** (el de la caja) manda a la página cada avis
 
 | Dato | De dónde sale |
 |---|---|
-| **URL del receptor** | `https://polleria-gordo-pruebas.bryamcj.workers.dev` |
+| **URL del receptor** | `https://TU-INSTALACION.workers.dev` |
 | **Clave de envío** (`CLAVE_ENVIO`) | Se generó con `configurar-claves.ps1` y está guardada en tus contraseñas. **No** es la clave para ver la página. Si se perdió, se vuelve a generar ejecutando de nuevo `configurar-claves.ps1` (genera las dos claves nuevas). |
 | Celular Android | El que recibe los Yape/Plin, con la app de Yape y la de los bancos donde se recibe Plin, con sus notificaciones activadas. |
 
@@ -30,6 +30,7 @@ La clave de envío va **solo en ese celular**. No la pegues en chats ni en la p�
    - Ajustes → Aplicaciones → MacroDroid → Batería → **Sin restricciones**.
    - Samsung: Batería → Límites de uso en segundo plano → quitar a MacroDroid de «apps en reposo» y agregarlo a «apps que nunca se suspenden».
    - Xiaomi/Redmi/Oppo/Realme: activar **Inicio automático** para MacroDroid y bloquearlo en las apps recientes.
+   - **Xiaomi con HyperOS (Android 14):** es el que más cierra apps en segundo plano. Hay que hacer las cuatro cosas: (a) Ajustes → Aplicaciones → Permisos → **Inicio automático** → activar MacroDroid; (b) Ajustes → Aplicaciones → Administrar aplicaciones → MacroDroid → **Ahorro de batería** → **Sin restricciones**; (c) en Recientes, mantener presionada la tarjeta de MacroDroid y tocar el **candado**; (d) en Ajustes → Batería, desactivar el ahorro de energía. Si se saltan, funciona unas horas y luego deja de avisar.
 4. Deja el celular con datos móviles o Wi‑Fi y con carga. No cierres MacroDroid deslizándolo.
 
 ## Paso 2: regla de los pagos (Yape y Plin)
@@ -42,7 +43,7 @@ En MacroDroid: **Agregar macro**.
 
 **Acción** → Conectividad → *Solicitud HTTP*:
 - Método: **POST**
-- URL: `https://polleria-gordo-pruebas.bryamcj.workers.dev/api/notificacion?cada=1`
+- URL: `https://TU-INSTALACION.workers.dev/api/notificacion?cada=1`
 - Encabezados (uno por línea, `nombre:valor`):
   - `Authorization:Bearer TU_CLAVE_DE_ENVIO`
   - `Content-Type:text/plain`
@@ -54,7 +55,7 @@ Se manda como texto simple a propósito: así las comillas o emojis de un aviso 
 
 Otra macro:
 - **Desencadenante**: Fecha/Hora → *Intervalo regular* → cada **1 minuto**.
-- **Acción**: Solicitud HTTP → **POST** → `https://polleria-gordo-pruebas.bryamcj.workers.dev/api/latido` con el mismo encabezado `Authorization:Bearer TU_CLAVE_DE_ENVIO`.
+- **Acción**: Solicitud HTTP → **POST** → `https://TU-INSTALACION.workers.dev/api/latido` con el mismo encabezado `Authorization:Bearer TU_CLAVE_DE_ENVIO`.
 
 ## Paso 4: probar
 
@@ -67,6 +68,12 @@ Desde la computadora, con el script `nube/probar-celular.ps1` (te pide la clave 
 Debe verse «Recibido» para cada caso y, en la página, la barra «Celular de cobros conectado» y dos pagos de prueba. **Esos pagos de prueba hay que marcarlos como «no es de la pollería»** (o ignorarlos) para que no entren al resumen.
 
 Luego, con el celular real: pídele a alguien un Yape de S/ 1 y otro por Plin. En MacroDroid → **Registro** se ve si la solicitud salió (código 200 = bien).
+
+## Ver la página sin teclear clave (enlace secreto) e instalarla como app
+
+La página no pide usuario ni contraseña: se entra con un **enlace secreto** que lleva la clave para ver, `https://TU-INSTALACION.workers.dev/?k=CLAVE_VER`. Al abrirlo una vez, el navegador guarda un permiso (cookie, un año) y ya no lo vuelve a pedir. Sin el enlace completo, la página responde «Acceso restringido». Guarda ese enlace fuera del repositorio y compártelo solo con quien deba ver el negocio. Para sacar a alguien, cambia la clave para ver (`configurar-claves.ps1`) y entrega el enlace nuevo.
+
+Para tenerla como aplicación en Android: abre el enlace en **Chrome** → menú ⋮ → «Instalar y crear acceso directo» → «Instalar». Queda un ícono con el logo y se abre a pantalla completa. En iPhone: Safari → Compartir → «Añadir a pantalla de inicio»; la primera vez desde el ícono puede pedir el enlace de nuevo.
 
 ## Si algo no funciona
 

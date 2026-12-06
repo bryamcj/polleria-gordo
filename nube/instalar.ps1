@@ -23,7 +23,7 @@ New-Item -ItemType Directory -Force (Join-Path $Salida 'public') | Out-Null
 $Salida = (Resolve-Path $Salida).Path
 $fw = { param($p) $p.Replace('\', '/') }
 
-function wr { if ($Wrangler) { node $Wrangler @args } else { npx --yes wrangler @args } }
+function wr { $entrada = @($input); if ($Wrangler) { $entrada | node $Wrangler @args } else { $entrada | npx --yes wrangler @args } }
 function Nueva-Clave {
   $a = 'abcdefghjkmnpqrstuvwxyz23456789'; $b = New-Object byte[] 20
   [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
@@ -74,15 +74,21 @@ try {
   Write-Host '5/5 Guardando las claves ...'
   $claves = [ordered]@{ CLAVE_VER = (Nueva-Clave); CLAVE_ENVIO = (Nueva-Clave) }
   foreach ($n in $claves.Keys) {
-    $claves[$n] | wr secret put $n | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "No se pudo guardar $n" }
+    # Se entrega desde un archivo sin salto de línea: por tubería, PowerShell agrega uno y la clave no coincidiría.
+    $tmp = New-TemporaryFile
+    try {
+      [IO.File]::WriteAllText($tmp.FullName, $claves[$n])
+      $cmd = if ($Wrangler) { "node `"$Wrangler`"" } else { 'npx --yes wrangler' }
+      cmd /c "$cmd secret put $n < `"$($tmp.FullName)`"" | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "No se pudo guardar $n" }
+    } finally { Remove-Item $tmp -Force }
   }
 } finally { Pop-Location }
 
 Write-Host ''
 Write-Host "Instalación lista: $url"
 Write-Host 'Guarda estas claves en un gestor de contraseñas. Se muestran UNA sola vez; no las pegues en chats.'
-Write-Host "  Clave para VER la página (usuario: cualquiera) : $($claves.CLAVE_VER)"
+Write-Host "  Enlace secreto para VER la página (sin usuario ni clave): $url/?k=$($claves.CLAVE_VER)"
 Write-Host "  Clave de ENVÍO (solo para el celular de cobros): $($claves.CLAVE_ENVIO)"
 Write-Host ''
 Write-Host 'Siguiente: conectar el celular (docs/CELULAR_ANDROID.md) y, si quieres historial, la hoja de Google (hoja/Code.gs).'

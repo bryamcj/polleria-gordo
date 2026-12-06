@@ -14,6 +14,20 @@ function claveBasica(cabecera) {
   try { const t = atob(cabecera.slice(6)); return t.slice(t.indexOf(':') + 1); } catch { return ''; }
 }
 
+// Acceso por enlace secreto: «…/?k=CLAVE» guarda un permiso en el navegador y ya no vuelve a pedirla.
+// El permiso es un resumen de la clave (no la clave) y viaja en una cookie que solo se envía a este sitio.
+async function permiso(clave) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('acceso-ver:' + clave));
+  return [...new Uint8Array(h)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function leerCookie(cabecera, nombre) {
+  for (const par of cabecera.split(';')) {
+    const i = par.indexOf('=');
+    if (i > 0 && par.slice(0, i).trim() === nombre) return par.slice(i + 1).trim();
+  }
+  return '';
+}
+
 const numero = s => Number(/,\d{3}/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.'));
 const MONTO = String.raw`S\/\.?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)`;
 const SALIDA = /\b(enviaste|yapeaste|pagaste|plineaste|transferiste|compraste|retiraste)\b/i;
@@ -82,7 +96,18 @@ export default function crearReceptor({ carta, html, crearMotor }) {
           await aplicar(env.DB, 'aviso', aviso, env, ctx);
           return texto(`Recibido: S/ ${aviso.monto.toFixed(2)}`);
         }
-        if (!await igual(claveBasica(auth), env.CLAVE_VER)) return texto('Acceso restringido.', 401, { 'WWW-Authenticate': 'Basic realm="Pedidos y caja", charset="UTF-8"' });
+        if (req.method === 'GET' && url.pathname === '/sw.js') { // sin datos: Chrome lo pide para ofrecer «Instalar aplicación»
+          return new Response("self.addEventListener('fetch', () => {});", { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
+        }
+        const esperado = await permiso(env.CLAVE_VER);
+        const enlace = url.searchParams.get('k');
+        if (req.method === 'GET' && enlace !== null) { // enlace secreto: guarda el permiso y limpia la dirección
+          if (!await igual(enlace, env.CLAVE_VER)) return texto('Enlace incorrecto. Pide el enlace completo.', 401);
+          url.searchParams.delete('k');
+          return new Response(null, { status: 303, headers: { Location: url.pathname + url.search, 'Cache-Control': 'no-store', 'Set-Cookie': `acceso=${esperado}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax` } });
+        }
+        const conCookie = await igual(leerCookie(req.headers.get('Cookie') || '', 'acceso'), esperado);
+        if (!conCookie && !await igual(claveBasica(auth), env.CLAVE_VER)) return texto('Acceso restringido. Abre el enlace completo que te enviaron.', 401);
         if (req.method === 'GET' && url.pathname === '/') return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'X-Frame-Options': 'DENY' } });
         if (req.method === 'GET' && url.pathname === '/api/estado') {
           const motor = crearMotor(carta, JSON.parse((await cargar(env.DB)).datos));

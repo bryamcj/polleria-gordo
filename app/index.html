@@ -4,6 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Pedidos y caja</title>
 <style>
   :root { --rojo:#E62B2D; --verde:#068F39; --amarillo:#E8AA00; --oscuro:#2C2826; --fondo:#faf6f0; --tarjeta:#fff; --texto:#2C2826; --suave:#6b6560; --titulo:"Bebas Neue",Oswald,"Arial Narrow",Impact,sans-serif; }
@@ -171,12 +173,24 @@ $('#logo').src = NEGOCIO.logo; $('#logo').alt = NEGOCIO.altLogo || NEGOCIO.nombr
 // Icono de la pestaña y de la pantalla de inicio: el mismo logo del encabezado sobre fondo oscuro.
 const dibujo = new Image();
 dibujo.onload = () => {
-  const c = document.createElement('canvas'), x = c.getContext('2d'), L = 180;
-  c.width = c.height = L;
-  x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--oscuro').trim(); x.fillRect(0, 0, L, L);
-  const k = L * .72 / Math.max(dibujo.width, dibujo.height), w = dibujo.width * k, h = dibujo.height * k;
-  x.drawImage(dibujo, (L - w) / 2, (L - h) / 2, w, h);
-  for (const rel of ['icon', 'apple-touch-icon']) { const e = document.createElement('link'); e.rel = rel; e.href = c.toDataURL('image/png'); document.head.append(e); }
+  const oscuro = getComputedStyle(document.documentElement).getPropertyValue('--oscuro').trim();
+  const icono = L => {
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = c.height = L;
+    x.fillStyle = oscuro; x.fillRect(0, 0, L, L);
+    const k = L * .6 / Math.max(dibujo.width, dibujo.height), w = dibujo.width * k, h = dibujo.height * k; // 60 %: queda dentro de la zona segura de los íconos redondos
+    x.drawImage(dibujo, (L - w) / 2, (L - h) / 2, w, h);
+    return c.toDataURL('image/png');
+  };
+  for (const rel of ['icon', 'apple-touch-icon']) { const e = document.createElement('link'); e.rel = rel; e.href = icono(180); document.head.append(e); }
+  // Para instalarla como aplicación (pantalla completa, sin barra del navegador). Solo en la versión con servidor, que ofrece /sw.js.
+  if (['servidor', 'nube'].includes(MODO) && location.protocol === 'https:') {
+    const manifiesto = { name: NEGOCIO.nombre, short_name: String(NEGOCIO.nombre).slice(0, 12), start_url: location.origin + '/', scope: location.origin + '/', display: 'standalone', background_color: oscuro, theme_color: oscuro,
+      icons: [192, 512].map(L => ({ src: icono(L), sizes: L + 'x' + L, type: 'image/png', purpose: 'any maskable' })) };
+    const m = document.createElement('link'); m.rel = 'manifest'; m.href = URL.createObjectURL(new Blob([JSON.stringify(manifiesto)], { type: 'application/manifest+json' })); document.head.append(m);
+    const t = document.createElement('meta'); t.name = 'theme-color'; t.content = oscuro; document.head.append(t);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
 };
 dibujo.src = NEGOCIO.icono || NEGOCIO.logo;
 $('#negocio').textContent = NEGOCIO.mostrarNombre ? NEGOCIO.nombre : '';
