@@ -1,4 +1,4 @@
-# Simula lo que mandará el celular de cobros: un latido, un Yape y un Plin de prueba.
+﻿# Simula lo que mandará el celular de cobros: un latido, un Yape y un Plin de prueba.
 # Pide la clave de envío (la del celular, no la de ver la página). No se guarda en ningún archivo.
 param([string]$Url = 'https://polleria-gordo-pruebas.bryamcj.workers.dev')
 $ErrorActionPreference = 'Stop'

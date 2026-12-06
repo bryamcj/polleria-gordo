@@ -2,7 +2,7 @@
 
 Demostración reutilizable: pedidos, pagos de ejemplo, cruce pago–pedido automático cuando hay un solo candidato (con opción de deshacer) y resumen.
 
-**Estado:** prototipo. No tiene usuarios, y el receptor en la nube (`nube/`) está en pruebas. No usar en producción.
+**Estado:** en pruebas con un negocio real. Sin usuarios individuales: se protege con dos claves. Probado en navegador; **sin probar aún con un celular Android real**.
 
 ## Uso (Node.js, sin dependencias)
 
@@ -20,7 +20,7 @@ Nunca subas ventas, datos de clientes ni claves.
 
 ## Salón, cocina y hoja de cálculo
 
-Incluye mesas, pedidos para llevar y vista de cocina. `hoja/Code.gs` es un script para Google Sheets; el envío desde la app todavía no está implementado.
+Incluye mesas, pedidos para llevar y vista de cocina. `hoja/Code.gs` recibe en Google Sheets las ventas, pagos, gastos y cierres que envía la nube.
 
 ## Flujo de trabajo
 
@@ -30,5 +30,6 @@ Cambios en una rama, revisión, y `main` como versión publicada.
 
 Copyright (C) 2026 bryamcj. GNU Affero General Public License, versión 3 o posterior (`AGPL-3.0-or-later`). Texto completo: archivo [`LICENSE`](LICENSE) y <https://www.gnu.org/licenses/agpl-3.0.html>. Sin garantía. La licencia cubre el código; no los nombres, logos ni diseños de cada negocio.
 
-## Celular de cobros (Android)
-Guía para conectar Yape y Plin: [docs/CELULAR_ANDROID.md](docs/CELULAR_ANDROID.md).
+## Más guías
+- Celular de cobros (Android, Yape y Plin): [docs/CELULAR_ANDROID.md](docs/CELULAR_ANDROID.md)
+- Instalar una pollería nueva: [docs/NUEVA_POLLERIA.md](docs/NUEVA_POLLERIA.md)
