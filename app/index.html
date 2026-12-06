@@ -477,18 +477,18 @@ function pintar() {
   pintarSalon();
   pintarCocina();
   // En la nube el celular avisa que sigue vivo cada minuto (o al recibir un pago); sin aviso en 3 min se marca sin señal.
-  // Android: manda un latido cada minuto (verde si es reciente, rojo si se pierde). iPhone: solo manda avisos al recibir un
-  // pago y no hay latido; entonces se muestra, sin alarma, la hora del último aviso.
-  const nube = MODO === 'nube', ref = nube ? datos.ultimoLatido : datos.ultimaSenal;
-  const seg = Math.round((datos.ahora - ref) / 1000);
-  const ok = ref && seg < (nube ? 180 : 30);
-  const hace = seg < 90 ? `${seg} s` : `${Math.round(seg / 60)} min`;
-  const ultimoAviso = datos.pagos.filter(p => !p.ajeno || p.ignorado || true).at(-1);
-  const sinLatido = nube && !ref;
-  $('#estado').className = 'estado' + (ok ? ' ok' : sinLatido ? ' neutro' : '');
+  // El celular de cobros avisa que sigue vivo (latido) o manda un pago. Verde: señal dentro de 3 veces su ritmo habitual
+  // (Android: 1 min; iPhone: lo que indique su atajo). Rojo: había señal y se perdió. Gris: nunca ha mandado nada.
+  const nube = MODO === 'nube', ultimoAviso = datos.pagos.at(-1);
+  const ref = nube ? Math.max(datos.ultimoLatido || 0, ultimoAviso ? ultimoAviso.hora : 0) : datos.ultimaSenal;
+  const seg = Math.round((datos.ahora - ref) / 1000), umbral = nube ? 180 * (datos.latidoCada || 1) : 30;
+  const ok = ref && seg < umbral;
+  const hace = seg < 90 ? `${seg} s` : seg < 5400 ? `${Math.round(seg / 60)} min` : `${Math.round(seg / 3600)} h`;
+  const nuncaLatio = nube && !datos.ultimoLatido;
+  $('#estado').className = 'estado' + (ok ? ' ok' : nuncaLatio ? ' neutro' : '');
   $('#estado').textContent = ok ? `Celular de cobros conectado · señal hace ${hace}`
-    : sinLatido ? (ultimoAviso ? `Último aviso de Yape o Plin: ${hora(ultimoAviso.hora)}` : 'Esperando el primer aviso de Yape o Plin del celular de cobros.')
-    : 'Celular de cobros sin señal: confirmar los pagos llamando';  // Visibles: ya asociados, o que una cuenta abierta está esperando. El resto queda plegado.
+    : nuncaLatio ? (ultimoAviso ? `Último aviso de Yape o Plin: ${hora(ultimoAviso.hora)}. Toca «Probar conexión» en el iPhone para ver el verde.` : 'Esperando el primer aviso del celular de cobros.')
+    : `Celular de cobros sin señal desde hace ${hace}: confirmar los pagos llamando`;  // Visibles: ya asociados, o que una cuenta abierta está esperando. El resto queda plegado.
   const cuentasAbiertas = cuentasPendientes();
   const loEspera = p => cuentasAbiertas.some(c => p.monto === c.total || (p.monto < c.total && (p.monto === c.cuota || c.esperados.includes(p.monto))));
   const visible = p => !p.ajeno && (p.pedidoId || loEspera(p));

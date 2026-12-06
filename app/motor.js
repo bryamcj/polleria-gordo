@@ -67,7 +67,8 @@ const enCola = q => (q.cocina || 'pendiente') === 'pendiente';
 const buscarPedido = id => estado.pedidos.find(q => q.id === id && !q.anulado) || falla('Pedido no encontrado');
 
 const acciones = {
-  senal() { estado.ultimaSenal = estado.ultimoLatido = Date.now(); },
+  // El celular avisa que sigue vivo. cada = cada cuántos minutos suele avisar (Android: 1; iPhone: más, porque iOS no repite seguido).
+  senal({ cada } = {}) { estado.ultimaSenal = estado.ultimoLatido = Date.now(); const c = Math.round(Number(cada)); estado.latidoCada = c >= 1 && c <= 720 ? c : 1; },
   pago({ nombre, monto, codigo, medio }) {
     const m = redondo(Number(monto));
     if (!(m > 0 && m < 100000)) falla('Monto no válido');

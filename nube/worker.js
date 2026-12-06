@@ -71,7 +71,7 @@ export default function crearReceptor({ carta, html, crearMotor }) {
       try {
         if (url.pathname === '/api/notificacion' || url.pathname === '/api/latido') {
           if (!await igual(auth, 'Bearer ' + env.CLAVE_ENVIO)) return texto('Clave de envío incorrecta.', 401);
-          if (url.pathname === '/api/latido') { await aplicar(env.DB, 'senal', {}); return texto('Señal recibida'); } // el celular avisa que sigue vivo
+          if (url.pathname === '/api/latido') { await aplicar(env.DB, 'senal', { cada: Number(url.searchParams.get('cada')) }); return texto('Señal recibida'); } // el celular avisa que sigue vivo
           if (req.method !== 'POST' || !(esJson || esTexto)) return texto('Se espera POST con JSON o con texto.', 400);
           const aviso = leerAviso(esTexto ? (await req.text()).slice(0, 2000) : (await leerCuerpo()).texto);
           if (!aviso) return texto('Ignorado: no se reconoció como un yapeo o plin recibido.', 422);
