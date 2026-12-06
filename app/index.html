@@ -60,19 +60,19 @@
   .grupo .estados { display:flex; flex-wrap:wrap; gap:6px; }
   .filtros button { padding:8px 2px; font-size:13px; line-height:1.2; }
   #nuevo > summary { display:flex; justify-content:space-between; align-items:center; margin:0; padding:0; list-style:none; cursor:pointer; font-family:var(--titulo); letter-spacing:.5px; font-size:22px; font-weight:700; }
-  #nuevo > summary::after { content:'▾'; font-size:16px; } #nuevo[open] > summary { margin-bottom:8px; } #nuevo[open] > summary::after { content:'▴'; }
+  #nuevo > summary::after { content:'▾'; } #nuevo[open] > summary { margin-bottom:8px; } #nuevo[open] > summary::after { content:'▴'; }
   #para-quien { font-weight:700; margin-bottom:6px; }
   .grupo summary, .pago .mas summary { display:flex; justify-content:center; align-items:center; gap:8px; margin:2px 0; padding:11px 10px; border:2px solid var(--oscuro); border-radius:10px; background:var(--fondo); color:var(--oscuro); font-weight:700; font-size:15px; text-align:center; list-style:none; cursor:pointer; }
   .grupo summary::-webkit-details-marker, #nuevo > summary::-webkit-details-marker, .pago .mas summary::-webkit-details-marker { display:none; }
-  .grupo summary::after, .pago .mas summary::after { content:'▾'; font-size:18px; }
-  .grupo .dividir > summary { border:0; background:none; padding:8px 4px; justify-content:flex-start; font-weight:400; font-size:14px; text-decoration:underline; color:var(--oscuro); }
-  .grupo .dividir > summary::after { font-size:13px; }
+  .grupo summary::after, .pago .mas summary::after { content:'▾'; }
+  .grupo .dividir > summary { border:0; background:none; padding:8px 4px; justify-content:flex-start; font-weight:400; font-size:14px; text-decoration:none; color:var(--oscuro); } .grupo .dividir > summary > span { text-decoration:underline; }
+  /* Una sola flecha para todos los plegables */ #nuevo > summary::after, .grupo summary::after, .pago .mas summary::after, .flecha > summary::after { font-size:24px; line-height:1; display:inline-block; text-decoration:none; } .flecha > summary { display:flex; justify-content:space-between; align-items:center; list-style:none; } .flecha > summary::-webkit-details-marker { display:none; } .flecha > summary::after { content:'▾'; } .flecha[open] > summary::after { content:'▴'; }
   .grupo details.dividir[open] > summary { background:none; color:var(--oscuro); margin-bottom:4px; }
   .cantidad { display:flex; align-items:center; gap:6px; white-space:nowrap; } .cantidad strong { min-width:22px; text-align:center; }
   .cantidad button { min-width:38px; min-height:38px; padding:0; } .cantidad button:disabled { opacity:.3; } .cantidad .icono { display:inline-flex; align-items:center; justify-content:center; color:var(--rojo); }
   .grupo { transition:box-shadow .4s; } .grupo.resalta { box-shadow:0 0 0 3px #E8AA00; }
   .subtitulo { font-family:var(--titulo); letter-spacing:.5px; font-size:18px; margin:14px 0 2px; padding-top:8px; border-top:1px solid #0001; }
-  .resalta-monto { margin:10px 0 2px; font-weight:700; font-size:17px; } .etiqueta-pago { margin-bottom:12px; } .botones button.formapago { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:10px 4px; font-size:14px; } .formapago .marca { display:flex; align-items:center; justify-content:center; height:34px; }
+  .estado-pagos { display:grid; gap:6px; margin:6px 0 10px; } .estado-pago { padding:8px 10px; border-radius:10px; font-weight:600; font-size:14px; } .estado-pago.ok { background:#e7f4ea; color:#06703a; } .estado-pago.pend { background:#fdf3d6; color:#8a6400; } .resalta-monto { margin:10px 0 2px; font-weight:700; font-size:17px; } .etiqueta-pago { margin-bottom:12px; } .botones button.formapago { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:10px 4px; font-size:14px; } .formapago .marca { display:flex; align-items:center; justify-content:center; height:34px; }
   .cobro { margin:8px 0; } .cobro details { margin-top:8px; }
   .grupo details[open] > summary::after, .pago .mas[open] > summary::after { content:'▴'; }
   .grupo details[open] > summary, .pago .mas[open] > summary { background:var(--oscuro); color:#fff; margin-bottom:8px; }
@@ -108,9 +108,9 @@
     <div class="card"><div id="filtros-cobros"></div></div>
     <div class="card">
       <h2>Pagos recibidos</h2><div id="pagos"></div>
-      <details id="revisar"><summary class="suave"></summary><div id="pagos-revisar"></div></details>
-      <details id="ignorados"><summary class="suave"></summary><div id="pagos-ignorados"></div></details>
-      <details>
+      <details id="revisar" class="flecha"><summary class="suave"></summary><div id="pagos-revisar"></div></details>
+      <details id="ignorados" class="flecha"><summary class="suave"></summary><div id="pagos-ignorados"></div></details>
+      <details class="flecha">
         <summary class="suave">Simulación y prueba del celular de cobros</summary>
         <button class="ancho" id="ejemplo" hidden>Probar un pago de ejemplo</button>
         <label>Nombre<input id="nombre" value="Juan P."></label>
@@ -326,14 +326,23 @@ function vistaEntrega(l) {
   d.append(boton('Marcar todo entregado y liberar la mesa', async () => { for (const q of l) await enviar('cocina', { pedidoId:q.id, paso:'entregado' }); }, 'principal ancho'));
   return d;
 }
-const plegable = (clave, titulo, clase) => { const d = el('details', null, clase); d.open = abiertos.has(clave); d.ontoggle = () => { if (d.open) abiertos.add(clave); else abiertos.delete(clave); }; d.append(el('summary', titulo)); return d; };
+const plegable = (clave, titulo, clase) => { const d = el('details', null, clase); d.open = abiertos.has(clave); d.ontoggle = () => { if (d.open === abiertos.has(clave)) return; if (d.open) abiertos.add(clave); else abiertos.delete(clave); pintar(); }; const sm = el('summary'); sm.append(el('span', titulo)); d.append(sm); return d; };
 // Cobro de una cuenta: tres formas de pagar y, plegado, todo lo de dividir.
 function vistaCuenta(c) {
   const d = el('div', null, 'cobro'), cobrar = (forma, monto, texto) => { if (confirm(`¿${c.nombre}: ${texto} ${soles(monto)} con ${forma}?`)) enviar(forma, { cuenta:c.clave, monto }); };
   const fl = (...b) => { const f = el('div', null, 'botones'); f.append(...b); return f; };
-  d.append(el('div', c.total < c.bruto ? 'Forma de pago · lo que falta' : 'Forma de pago', 'suave etiqueta-pago'), fl(botonPago('efectivo', () => cobrar('efectivo', c.total, 'pagó')), botonPago('tarjeta', () => cobrar('tarjeta', c.total, 'pagó')), botonPago('yape', async () => { if (await enviar('cobrar', { cuenta:c.clave })) mostrar(`${c.nombre}: esperando el Yape o Plin de ${soles(c.total)} (30 min)`, true); })));
-  d.append(el('div', 'Espera el pago y lo asocia automáticamente.', 'suave'));
-  if (c.esperados.length) d.append(el('div', 'Esperando Yape de: ' + c.esperados.map(soles).join(', '), 'suave'));
+  const dividiendo = abiertos.has(c.clave + '-div');
+  if (c.abonos.length || c.esperados.length) {
+    const est = el('div', null, 'estado-pagos');
+    for (const a of c.abonos) est.append(el('div', `✓ Cobrado · ${NOMBRES_PAGO[a.forma] || a.forma} · ${soles(a.monto)}`, 'estado-pago ok'));
+    for (const m of c.esperados) est.append(el('div', `⏳ Pendiente · Yape / Plin · ${soles(m)}`, 'estado-pago pend'));
+    if (c.abonos.length) est.append(el('div', `Falta cobrar ${soles(c.total)}`, 'suave'));
+    d.append(est);
+  }
+  if (!dividiendo) {
+    d.append(el('div', c.total < c.bruto ? 'Forma de pago · lo que falta' : 'Forma de pago', 'suave etiqueta-pago'), fl(botonPago('efectivo', () => cobrar('efectivo', c.total, 'pagó')), botonPago('tarjeta', () => cobrar('tarjeta', c.total, 'pagó')), botonPago('yape', async () => { if (await enviar('esperar', { cuenta:c.clave, monto:c.total })) mostrar(`${c.nombre}: esperando el Yape o Plin de ${soles(c.total)} (30 min)`, true); })));
+    d.append(el('div', 'Espera el pago y lo asocia automáticamente.', 'suave'));
+  }
   const div = plegable(c.clave + '-div', c.n ? `Dividir la cuenta · en ${c.n}` : 'Dividir la cuenta', 'dividir');
   const modo = modoDiv[c.clave] || (c.n ? 'iguales' : null), fin = () => { platosDe = null; elegidos = {}; pintar(); };
   const fijar = m => () => { modoDiv[c.clave] = modoDiv[c.clave] === m ? null : m; platosDe = m === 'suyo' && modoDiv[c.clave] ? c.clave : null; elegidos = {}; pintar(); };
