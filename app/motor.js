@@ -128,7 +128,9 @@ const acciones = {
   },
   cocina({ pedidoId, paso }) {
     if (!['pendiente', 'listo', 'entregado'].includes(paso)) falla('Paso no válido');
-    buscarPedido(pedidoId).cocina = paso;
+    const q = buscarPedido(pedidoId);
+    q.cocina = paso;
+    if (paso === 'entregado') q.horaEntrega = Date.now(); else delete q.horaEntrega; // para el historial de entregados
   },
   // Sube o baja la cantidad de un plato en la cuenta, como un carrito. Al llegar a 0 el plato sale; si no queda nada, el pedido se anula.
   cambiar({ cuenta, platoId, delta }) {

@@ -62,6 +62,18 @@
   .grupo .cab { display:flex; justify-content:space-between; align-items:center; gap:8px; } .grupo .cab h2 { margin:0; font-size:26px; } .grupo .cab .monto { font-size:24px; }
   .grupo .estados { display:flex; flex-wrap:wrap; gap:6px; }
   .filtros button { padding:8px 2px; font-size:13px; line-height:1.2; }
+  #vistas-cocina .filtros button { font-size:15px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; padding:12px 4px; }
+  #ajustes > summary { gap:10px; } #ajustes > summary > span:first-child { font-family:var(--titulo); letter-spacing:.5px; font-size:22px; font-weight:700; } #ajustes > summary > .suave { flex:1; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #ajustes[open] > summary { margin-bottom:4px; } #ajustes .opcion:first-of-type { border-top:0; }
+  #ajustes details.suave { cursor:pointer; margin-top:4px; } #ajustes details.suave summary { cursor:pointer; }
+  .opcion { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-top:1px solid #eee; }
+  .opcion.vertical { flex-direction:column; align-items:stretch; gap:4px; }
+  .interruptor { flex:none; position:relative; width:52px; height:30px; padding:0; border-radius:15px; border:0; background:#cfc9c3; transition:background .2s; }
+  .interruptor::after { content:''; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:left .2s; box-shadow:0 1px 2px #0004; }
+  .interruptor[aria-checked=true] { background:var(--verde); } .interruptor[aria-checked=true]::after { left:25px; }
+  .selectores { display:flex; gap:10px; margin:2px 0 4px; }
+  .selector { flex:1; display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .selector select { width:100%; padding:10px 8px; font-size:15px; border:2px solid var(--oscuro); border-radius:12px; background:#fff; color:var(--oscuro); font-family:inherit; }
   #nuevo > summary { display:flex; justify-content:space-between; align-items:center; margin:0; padding:0; list-style:none; cursor:pointer; font-family:var(--titulo); letter-spacing:.5px; font-size:22px; font-weight:700; }
   #nuevo > summary::after { content:'▾'; } #nuevo[open] > summary { margin-bottom:8px; } #nuevo[open] > summary::after { content:'▴'; }
   #para-quien { font-weight:700; margin-bottom:6px; }
@@ -107,13 +119,25 @@
   <div id="estado" class="estado" hidden>Conectando…</div>
 
   <section id="cobros" hidden>
-    <div class="card" id="ajustes" hidden><label class="suave">Voz de los avisos<select id="voz"></select></label><button class="ancho" id="probar">Escuchar prueba</button></div>
+    <details class="card flecha" id="ajustes" hidden>
+      <summary><span class="titulo-plegable">Avisos por voz</span><span class="suave" id="resumen-voz"></span></summary>
+      <div class="opcion">
+        <div><strong>Avisar todo pago que llegue</strong><div class="suave">Aunque ninguna cuenta lo espere. Los «ignorar» no suenan.</div></div>
+        <button type="button" role="switch" class="interruptor" id="avisar-todo" aria-label="Avisar todo pago que llegue"></button>
+      </div>
+      <div class="opcion vertical">
+        <strong>Voz</strong>
+        <select id="voz" aria-label="Voz de los avisos"></select>
+        <button class="ancho" id="probar">Escuchar prueba</button>
+        <details class="suave"><summary>¿Una voz más natural?</summary><span id="nota-voz"></span></details>
+      </div>
+    </details>
     <div class="card"><div id="filtros-cobros"></div></div>
     <div class="card">
       <h2>Pagos recibidos</h2><div id="pagos"></div>
       <details id="revisar" class="flecha"><summary class="suave"></summary><div id="pagos-revisar"></div></details>
       <details id="ignorados" class="flecha"><summary class="suave"></summary><div id="pagos-ignorados"></div></details>
-      <details class="flecha">
+      <details class="flecha" id="simulacion">
         <summary class="suave">Simulación y prueba del celular de cobros</summary>
         <button class="ancho" id="ejemplo" hidden>Probar un pago de ejemplo</button>
         <label>Nombre<input id="nombre" value="Juan P."></label>
@@ -138,7 +162,7 @@
     <div class="card"><h2>Pedidos por cobrar</h2><div id="pedidos"></div></div>
   </section>
 
-  <section id="cocina" hidden><div id="comandas"></div></section>
+  <section id="cocina" hidden><div id="vistas-cocina"></div><div id="comandas"></div></section>
 
   <section id="resumen" hidden>
     <div class="card"><h2>Resumen de esta prueba</h2><div id="cifras"></div></div>
@@ -217,15 +241,22 @@ async function enviar(accion, cuerpo = {}) {
 
 // Voces del propio equipo: se prefieren las naturales en español; se puede elegir otra.
 const vocesEs = () => (window.speechSynthesis?.getVoices() || []).filter(v => /^es/i.test(v.lang));
-const nota = v => (/natural|neural|premium|enhanced|mejorad|siri/i.test(v.name + v.voiceURI) ? 40 : 0) + (/google/i.test(v.name) ? 20 : 0) + (/es[-_]PE/i.test(v.lang) ? 12 : /es[-_](US|MX|419|CO)/i.test(v.lang) ? 8 : 0) - (/eloquence|eddy|flo|grand|reed|rocko|sandy|shelley|compact/i.test(v.name + v.voiceURI) ? 30 : 0);
+const nota = v => (/natural|neural|premium|enhanced|mejorad|siri/i.test(v.name + v.voiceURI) ? 40 : 0) + (/google/i.test(v.name) ? 20 : 0) + (/es[-_]PE/i.test(v.lang) ? 16 : /es[-_](US|MX|419|CO|AR|CL|VE|EC|UY|BO|PY|CR|GT|HN|NI|PA|DO|SV|PR|CU)/i.test(v.lang) ? 12 : /es[-_]ES/i.test(v.lang) ? -14 : 0) - (/eloquence|eddy|flo|grand|reed|rocko|sandy|shelley|compact/i.test(v.name + v.voiceURI) ? 30 : 0);
 function vozElegida() {
   const l = vocesEs().sort((a, b) => nota(b) - nota(a));
   return l.find(v => v.voiceURI === localStorage.getItem('voz')) || l[0];
 }
+function resumenVoz() {
+  const nombre = $('#voz').selectedOptions[0]?.text.replace(/^★ /, '').split(' · ')[0];
+  $('#resumen-voz').textContent = (localStorage.getItem('avisarTodo') !== 'no' ? 'Todo pago' : 'Solo esperados') + (nombre ? ' · ' + nombre : '');
+}
 function listarVoces() {
   const s = $('#voz'), l = vocesEs().sort((a, b) => nota(b) - nota(a));
-  s.replaceChildren(...l.map(v => { const o = el('option', v.name + ' (' + v.lang + ')'); o.value = v.voiceURI; return o; }));
+  const paises = { PE:'Perú', MX:'México', US:'EE. UU. (latino)', CO:'Colombia', AR:'Argentina', CL:'Chile', VE:'Venezuela', EC:'Ecuador', UY:'Uruguay', BO:'Bolivia', PY:'Paraguay', CR:'Costa Rica', GT:'Guatemala', HN:'Honduras', NI:'Nicaragua', PA:'Panamá', DO:'Rep. Dominicana', SV:'El Salvador', PR:'Puerto Rico', CU:'Cuba', ES:'España', 419:'Latinoamérica' };
+  s.replaceChildren(...l.map((v, i) => { const pais = paises[v.lang.split(/[-_]/)[1]?.toUpperCase()] || v.lang; const o = el('option', (i === 0 ? '★ ' : '') + v.name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*-\s*Spanish.*$/i, '') + ' · ' + pais); o.value = v.voiceURI; return o; }));
   if (l.length) s.value = vozElegida().voiceURI;
+  resumenVoz();
+  $('#nota-voz').textContent = l.some(v => /natural|neural/i.test(v.name)) ? '★ es la que la página elige sola. Las «Natural» suenan más fluidas.' : 'Este equipo no trae voces «Natural». En computadora, ábrela con Edge, que las incluye (México, Perú, Colombia); en Android, instala la voz de Google en español (EE. UU.) desde Ajustes → Idioma → Salida de texto a voz.';
 }
 // Campanilla de tres notas, generada en el equipo (sin archivos de audio).
 function campanilla() {
@@ -252,7 +283,7 @@ function decir(texto) {
   if (!window.speechSynthesis) return;
   const v = new SpeechSynthesisUtterance(texto), voz = vozElegida();
   if (voz) v.voice = voz;
-  v.lang = voz?.lang || 'es-PE';
+  v.lang = voz?.lang || 'es-PE'; v.rate = 1.05;
   setTimeout(() => speechSynthesis.speak(v), 600);
 }
 const avisar = p => decir(frase(p));
@@ -387,14 +418,51 @@ function vistaCuenta(c) {
   return d;
 }
 
+// Cocina: «Por entregar» (lo que falta preparar) y «Entregados» (historial con filtros por día y destino).
+let vistaCocina = 'por', periodoCocina = 'hoy', destinoCocina = 'todos';
+const diaPeru = ms => Math.floor((ms - 5 * 3600000) / 86400000);
+function pintarEntregados(entregados) {
+  const hoy = diaPeru(datos.ahora), cuando = q => q.horaEntrega || q.hora;
+  const periodos = { hoy:'Hoy', ayer:'Ayer', todo:'Todo' };
+  const enPeriodo = q => periodoCocina === 'todo' || diaPeru(cuando(q)) === hoy - (periodoCocina === 'ayer' ? 1 : 0);
+  const lista = entregados.filter(q => enPeriodo(q) && destinoOk(destinoCocina, q.mesa)).sort((a, b) => cuando(b) - cuando(a));
+  const lista_ = (titulo, opciones, actual, alElegir) => {
+    const caja = el('label', null, 'selector'), s = el('select');
+    s.append(...Object.entries(opciones).map(([k, n]) => Object.assign(el('option', n), { value:k, selected:k === actual })));
+    s.onchange = () => { alElegir(s.value); pintarCocina(); };
+    caja.append(el('span', titulo, 'suave'), s);
+    return caja;
+  };
+  const selectores = el('div', null, 'selectores');
+  selectores.append(lista_('Fecha', periodos, periodoCocina, v => { periodoCocina = v; }), lista_('Destino', nombresFiltro, destinoCocina, v => { destinoCocina = v; }));
+  const tardanzas = lista.filter(q => q.horaEntrega).map(q => Math.max(0, Math.round((q.horaEntrega - q.hora) / 60000)));
+  const promedio = tardanzas.length ? Math.round(tardanzas.reduce((s, m) => s + m, 0) / tardanzas.length) : null;
+  const resumen = el('div', `${lista.length} entregado${lista.length === 1 ? '' : 's'}` + (promedio !== null ? ` · tardan ${promedio} min en promedio` : ''), 'suave');
+  const tarjetas = lista.map(q => {
+    const d = el('div', null, 'card comanda'), ul = el('ul'), min = q.horaEntrega ? Math.max(0, Math.round((q.horaEntrega - q.hora) / 60000)) : null;
+    ul.append(...platos(q).map(t => el('li', t)));
+    d.append(fila(el('h2', nombreDestino(q)), el('span', `${fechaCorta(cuando(q))} · pedido ${hora(q.hora)}` + (q.horaEntrega ? ` · entregado ${hora(q.horaEntrega)} (${min} min)` : ''), 'suave')), ul);
+    if (q.nota) d.append(el('div', 'Nota: ' + q.nota, 'suave'));
+    d.append(boton('Volver a cocina', () => enviar('cocina', { pedidoId:q.id, paso:'pendiente' }), 'ancho'));
+    return d;
+  });
+  $('#comandas').replaceChildren(selectores, resumen, ...(tarjetas.length ? tarjetas : [el('div', 'No hay pedidos entregados con estos filtros.', 'card suave')]));
+}
 function pintarCocina() {
   const cola = vigentes().filter(q => q.cocina && q.cocina !== 'entregado');
+  const entregados = vigentes().filter(q => q.cocina === 'entregado');
+  const pestanas = el('div', null, 'botones filtros');
+  pestanas.append(boton(`Por entregar (${cola.length})`, () => { vistaCocina = 'por'; pintarCocina(); }, vistaCocina === 'por' ? 'on' : ''), boton(`Entregados (${entregados.length})`, () => { vistaCocina = 'hechos'; pintarCocina(); }, vistaCocina === 'hechos' ? 'on' : ''));
+  $('#vistas-cocina').replaceChildren(pestanas);
+  document.querySelector('nav [data-v=cocina]').dataset.n = cola.length || '';
+  if (vistaCocina === 'hechos') { pintarEntregados(entregados); return; }
   $('#comandas').replaceChildren(...cola.map(q => {
     const d = el('div', null, q.cocina === 'listo' ? 'card comanda listo' : 'card comanda'), ul = el('ul'), min = Math.max(0, Math.round((datos.ahora - q.hora) / 60000));
     ul.append(...platos(q).map(t => el('li', t)));
     d.append(fila(el('h2', nombreDestino(q)), el('span', `${hora(q.hora)} · hace ${min} min`, 'suave')), ul);
     if (q.nota) d.append(el('div', 'Nota: ' + q.nota, 'pendiente'));
-    d.append(q.cocina === 'pendiente' ? boton('Marcar listo', () => enviar('cocina', { pedidoId:q.id, paso:'listo' }), 'principal ancho') : boton('Listo · marcar entregado', () => enviar('cocina', { pedidoId:q.id, paso:'entregado' }), 'ancho'));
+    // Un solo paso: al marcar listo el pedido sale de la cocina (queda entregado). Los que ya estaban en «listo» salen con el mismo botón.
+    d.append(boton('Marcar listo', () => enviar('cocina', { pedidoId:q.id, paso:'entregado' }), 'principal ancho'));
     return d;
   }));
   if (!cola.length) $('#comandas').append(el('div', 'No hay pedidos por preparar.', 'card suave'));
@@ -610,7 +678,7 @@ $('#c-cerrar').onclick = async () => { await enviar('cierre', { inicial:$('#c-in
 function recibir(nuevo) {
   const primera = !datos;
   datos = JSON.parse(JSON.stringify(nuevo));
-  if (vistos) datos.pagos.filter(p => !vistos.has(p.id) && !p.ajeno && (p.pedidoId || datos.cuentas.some(c => p.monto <= c.total))).forEach(p => { avisar(p); if (p.pedidoId) mostrar(`Pagado: ${nombreDestino(datos.pedidos.find(q => q.id === p.pedidoId) || datos.pagos[0])} · ${quienPago(p)}`, true); });
+  if (vistos) datos.pagos.filter(p => !vistos.has(p.id) && !p.ajeno && (avisarTodo() || p.pedidoId || datos.cuentas.some(c => p.monto <= c.total))).forEach(p => { avisar(p); if (p.pedidoId) mostrar(`Pagado: ${nombreDestino(datos.pedidos.find(q => q.id === p.pedidoId) || datos.pagos[0])} · ${quienPago(p)}`, true); });
   vistos = new Set(datos.pagos.map(p => p.id));
   if (primera) pintarCarta();
   pintar();
@@ -624,18 +692,29 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('section').forEach(s => s.hidden = s.id !== b.dataset.v);
 });
 const probar = () => avisar({ nombre: 'María López', monto: 25.5 });
+// El sonido viene encendido por defecto y se recuerda lo que se elija en este equipo.
+// El navegador solo deja sonar tras el primer toque en la página, así que el audio se abre en ese primer toque.
+const avisarTodo = () => localStorage.getItem('avisarTodo') !== 'no';
+$('#avisar-todo').setAttribute('aria-checked', String(avisarTodo())); resumenVoz();
+$('#avisar-todo').onclick = () => { localStorage.setItem('avisarTodo', avisarTodo() ? 'no' : 'si'); $('#avisar-todo').setAttribute('aria-checked', String(avisarTodo())); resumenVoz(); mostrar(avisarTodo() ? 'Avisará todo pago que llegue' : 'Solo avisará pagos que una cuenta espera', true); };
+const sonidoDeseado = () => localStorage.getItem('sonido') !== 'no';
+function abrirAudio() { if (!audio) { audio = new AudioContext(); listarVoces(); } audio.resume?.(); $('#ajustes').hidden = false; }
+$('#sonido').setAttribute('aria-checked', String(sonidoDeseado()));
+$('#ajustes').hidden = !sonidoDeseado();
+addEventListener('pointerdown', () => { if (sonidoDeseado()) abrirAudio(); }, { capture:true });
+addEventListener('keydown', () => { if (sonidoDeseado()) abrirAudio(); }, { capture:true });
 $('#sonido').onclick = () => {
-  if (audio) { audio.close(); audio = null; window.speechSynthesis?.cancel(); $('#sonido').setAttribute('aria-checked', 'false'); $('#ajustes').hidden = true; return; }
-  audio = new AudioContext(); $('#sonido').setAttribute('aria-checked', 'true'); mostrar('Sonido y voz activados', true); $('#ajustes').hidden = false; listarVoces(); probar();
+  if (sonidoDeseado()) { localStorage.setItem('sonido', 'no'); audio?.close(); audio = null; window.speechSynthesis?.cancel(); $('#sonido').setAttribute('aria-checked', 'false'); $('#ajustes').hidden = true; return; }
+  localStorage.setItem('sonido', 'si'); abrirAudio(); $('#sonido').setAttribute('aria-checked', 'true'); mostrar('Sonido y voz activados', true); probar();
 };
 $('#probar').onclick = probar;
-$('#voz').onchange = e => { localStorage.setItem('voz', e.target.value); probar(); };
+$('#voz').onchange = e => { localStorage.setItem('voz', e.target.value); resumenVoz(); probar(); };
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = listarVoces;
 $('#simular').onclick = () => enviar('pago', { nombre:$('#nombre').value, monto:$('#monto').value });
 $('#encendido').onchange = e => { if (e.target.checked) enviar('senal'); };
 setInterval(() => { if ($('#encendido').checked) enviar('senal'); else if (motor) recibir(motor.foto()); }, 10000);
 $('#ejemplo').onclick = () => { const l = cuentasPendientes(), c = l.find(x => destino ? x.mesa === destino : !x.mesa) || l.at(-1); enviar('pago', { nombre:'Cliente de ejemplo', monto:c ? c.esperados[0] || Math.min(c.cuota || c.total, c.total) : 45 }); };
-if (MODO === 'familia') { $('#cobros details').open = true; $('#ejemplo').hidden = false; $('#encendido').checked = true; }
+if (MODO === 'familia') { $('#simulacion').open = true; $('#ejemplo').hidden = false; $('#encendido').checked = true; }
 if (MODO === 'nube') {
   const consultar = async () => {
     try { const r = await fetch('/api/estado', { cache:'no-store' }); if (!r.ok) throw r.status; recibir(await r.json()); }
