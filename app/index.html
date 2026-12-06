@@ -486,7 +486,7 @@ function pintar() {
   const hace = seg < 90 ? `${seg} s` : seg < 5400 ? `${Math.round(seg / 60)} min` : `${Math.round(seg / 3600)} h`;
   const nuncaLatio = nube && !datos.ultimoLatido;
   $('#estado').className = 'estado' + (ok ? ' ok' : nuncaLatio ? ' neutro' : '');
-  $('#estado').textContent = ok ? `Celular de cobros conectado · señal hace ${hace}`
+  $('#estado').textContent = ok ? `Dispositivo conectado · señal hace ${hace}`
     : nuncaLatio ? (ultimoAviso ? `Último aviso de Yape o Plin: ${hora(ultimoAviso.hora)}. Toca «Probar conexión» en el iPhone para ver el verde.` : 'Esperando el primer aviso del celular de cobros.')
     : `Celular de cobros sin señal desde hace ${hace}: confirmar los pagos llamando`;  // Visibles: ya asociados, o que una cuenta abierta está esperando. El resto queda plegado.
   const cuentasAbiertas = cuentasPendientes();
