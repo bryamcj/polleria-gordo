@@ -14,17 +14,28 @@ function claveBasica(cabecera) {
   try { const t = atob(cabecera.slice(6)); return t.slice(t.indexOf(':') + 1); } catch { return ''; }
 }
 
-// Solo yapeos recibidos. Del mensaje se guardan nombre, monto y código de seguridad; el resto se descarta.
+const numero = s => Number(/,\d{3}/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.'));
+const MONTO = String.raw`S\/\.?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)`;
+const SALIDA = /\b(enviaste|yapeaste|pagaste|plineaste|transferiste|compraste|retiraste)\b/i;
+
+// Solo pagos recibidos, por Yape o por Plin. Se guardan nombre, monto, medio y (Yape) el código de seguridad.
 export function leerAviso(mensaje) {
   const t = String(mensaje || '').replace(/\s+/g, ' ').trim();
-  const quien = t.match(/^(?:.*(?:Yape!|Confirmaci[oó]n de [Pp]ago:?))?\s*(.+?) te (?:envi[oó]|yape[oó])/i);
-  const monto = t.match(/te (?:envi[oó]|yape[oó]).*?S\/\.?\s*(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)/i);
-  if (!quien || !monto) return null;
-  const n = /,\d{3}/.test(monto[1]) ? monto[1].replace(/,/g, '') : monto[1].replace(',', '.');
+  if (!t || SALIDA.test(t)) return null;
   const codigo = t.match(/c[oó]d(?:\.|igo)? de seguridad es:?\s*(\d{3,6})/i);
-  return { nombre: quien[1].trim(), monto: Number(n), ...(codigo && { codigo: codigo[1] }) };
+  const medio = /plin/i.test(t) && !/yape/i.test(t) ? 'plin' : 'yape';
+  // Yape: «Yape! NOMBRE te envió un pago por S/ 10»
+  const quien = t.match(/^(?:.*(?:Yape!|Confirmaci[oó]n de [Pp]ago:?))?\s*(.+?) te (?:envi[oó]|yape[oó])/i);
+  const monto = t.match(new RegExp('te (?:envi[oó]|yape[oó]).*?' + MONTO, 'i'));
+  if (quien && monto) return { nombre: quien[1].trim(), monto: numero(monto[1]), medio, ...(codigo && { codigo: codigo[1] }) };
+  // Plin (cada banco lo redacta distinto): «Recibiste un Plin de S/ 10 de NOMBRE», «NOMBRE te plineó S/ 10», «Te plinearon S/ 10»
+  if (!/plin|recibiste|te (?:enviaron|transfirieron|abonaron)/i.test(t)) return null;
+  const m = t.match(new RegExp(MONTO, 'i'));
+  if (!m) return null;
+  const nom = t.match(/^(.+?) te (?:plineo|plineó|plinearon|transfiri[oó]|envi[oó])/i)
+    || t.match(/\b(?:de|desde)\s+([A-ZÁÉÍÓÚÑ][^.,;:\d]{2,50}?)(?=\s+(?:por|a trav[eé]s|v[ií]a|el|con|S\/)|[.,;]|$)/);
+  return { nombre: (nom ? nom[1] : 'Plin').trim(), monto: numero(m[1]), medio: 'plin' };
 }
-
 export default function crearReceptor({ carta, html, crearMotor }) {
   async function cargar(db) {
     await db.prepare('CREATE TABLE IF NOT EXISTS estado (id INTEGER PRIMARY KEY, version INTEGER NOT NULL, datos TEXT NOT NULL)').run();
@@ -49,18 +60,21 @@ export default function crearReceptor({ carta, html, crearMotor }) {
       if (!(env.CLAVE_VER?.length >= 12 && env.CLAVE_ENVIO?.length >= 12)) return texto('Falta configurar las claves.', 503);
       const url = new URL(req.url);
       const auth = req.headers.get('Authorization') || '';
-      const esJson = req.headers.get('Content-Type')?.startsWith('application/json');
+      const tipoCuerpo = req.headers.get('Content-Type') || '';
+      const esJson = tipoCuerpo.startsWith('application/json');
+      const esTexto = tipoCuerpo.startsWith('text/plain');
       const leerCuerpo = async () => {
         const t = await req.text();
         if (t.length > 5000) throw new Error('Mensaje demasiado largo');
         return JSON.parse(t || '{}');
       };
       try {
-        if (url.pathname === '/api/notificacion') {
+        if (url.pathname === '/api/notificacion' || url.pathname === '/api/latido') {
           if (!await igual(auth, 'Bearer ' + env.CLAVE_ENVIO)) return texto('Clave de envío incorrecta.', 401);
-          if (req.method !== 'POST' || !esJson) return texto('Se espera POST con JSON.', 400);
-          const aviso = leerAviso((await leerCuerpo()).texto);
-          if (!aviso) return texto('Ignorado: no se reconoció como un yapeo recibido.', 422);
+          if (url.pathname === '/api/latido') { await aplicar(env.DB, 'senal', {}); return texto('Señal recibida'); } // el celular avisa que sigue vivo
+          if (req.method !== 'POST' || !(esJson || esTexto)) return texto('Se espera POST con JSON o con texto.', 400);
+          const aviso = leerAviso(esTexto ? (await req.text()).slice(0, 2000) : (await leerCuerpo()).texto);
+          if (!aviso) return texto('Ignorado: no se reconoció como un yapeo o plin recibido.', 422);
           await aplicar(env.DB, 'aviso', aviso, env, ctx);
           return texto(`Recibido: S/ ${aviso.monto.toFixed(2)}`);
         }

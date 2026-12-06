@@ -29,7 +29,7 @@
   .ancho { width:100%; margin-top:6px; }
   header { background:var(--oscuro); color:#fff; display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px; }
   footer { text-align:center; padding:12px; }
-  header .g { height:44px; }
+  header .g { height:34px; max-width:92%; }
   header { position:relative; }
   #sonido { position:absolute; right:10px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:6px; padding:8px 4px; background:none; border:0; color:#fff; }
   #sonido svg { width:20px; height:20px; }
@@ -177,7 +177,7 @@ dibujo.onload = () => {
   x.drawImage(dibujo, (L - w) / 2, (L - h) / 2, w, h);
   for (const rel of ['icon', 'apple-touch-icon']) { const e = document.createElement('link'); e.rel = rel; e.href = c.toDataURL('image/png'); document.head.append(e); }
 };
-dibujo.src = NEGOCIO.logo;
+dibujo.src = NEGOCIO.icono || NEGOCIO.logo;
 $('#negocio').textContent = NEGOCIO.mostrarNombre ? NEGOCIO.nombre : '';
 $('#nota').textContent = NEGOCIO.nota || '';
 $('#telefono').textContent = NEGOCIO.telefono || '';
@@ -186,7 +186,7 @@ function mostrar(t, ok) { const a = $('#aviso'); a.className = ok ? 'estado ok' 
 
 function el(tag, texto, clase) { const e = document.createElement(tag); if (texto != null) e.textContent = texto; if (clase) e.className = clase; return e; }
 function fila(izq, der) { const f = el('div', null, 'fila'); f.append(izq, der); return f; }
-const quienPago = p => [p.nombre, soles(p.monto), hora(p.hora), p.codigo && 'código ' + p.codigo].filter(Boolean).join(' · ');
+const quienPago = p => [p.nombre, soles(p.monto), hora(p.hora), p.medio === 'plin' && 'Plin', p.codigo && 'código ' + p.codigo].filter(Boolean).join(' · ');
 function bloque(titulo, detalle) { const d = el('div'); d.append(el('div', titulo), el('div', detalle, 'suave')); return d; }
 
 const motor = ['servidor', 'nube'].includes(MODO) ? null : crearMotor(NEGOCIO.carta);
@@ -476,17 +476,12 @@ function pintarPedidos() {
 function pintar() {
   pintarSalon();
   pintarCocina();
+  // En la nube el celular avisa que sigue vivo cada minuto (o al recibir un pago); sin aviso en 3 min se marca sin señal.
   const seg = Math.round((datos.ahora - datos.ultimaSenal) / 1000);
-  const ok = datos.ultimaSenal && seg < 30;
+  const ok = datos.ultimaSenal && seg < (MODO === 'nube' ? 180 : 30);
+  const hace = seg < 90 ? `${seg} s` : `${Math.round(seg / 60)} min`;
   $('#estado').className = 'estado' + (ok ? ' ok' : '');
-  $('#estado').textContent = ok ? `Celular de cobros conectado · señal hace ${seg} s` : 'Celular de cobros sin señal: confirmar los pagos llamando';
-
-  if (MODO === 'nube') {
-    const u = datos.pagos.at(-1);
-    $('#estado').className = 'estado ok';
-    $('#estado').textContent = u ? 'Conectado · último pago ' + hora(u.hora) : 'Conectado · esperando pagos';
-  }
-  // Visibles: ya asociados, o que una cuenta abierta está esperando. El resto queda plegado.
+  $('#estado').textContent = ok ? `Celular de cobros conectado · señal hace ${hace}` : 'Celular de cobros sin señal: confirmar los pagos llamando';  // Visibles: ya asociados, o que una cuenta abierta está esperando. El resto queda plegado.
   const cuentasAbiertas = cuentasPendientes();
   const loEspera = p => cuentasAbiertas.some(c => p.monto === c.total || (p.monto < c.total && (p.monto === c.cuota || c.esperados.includes(p.monto))));
   const visible = p => !p.ajeno && (p.pedidoId || loEspera(p));
@@ -496,7 +491,7 @@ function pintar() {
     const caja = el('div', null, 'pago ' + estado);
     const donde = p.pedidoId ? (de ? nombreDestino(de) : 'pedido #' + p.pedidoId) : p.ajeno ? 'no es de la pollería' : loEspera(p) ? 'elige a qué mesa corresponde' : 'ninguna cuenta lo espera';
     const cab = el('div', null, 'cab');
-    cab.append(bloque(p.nombre, [hora(p.hora), p.codigo && 'código ' + p.codigo, donde].filter(Boolean).join(' · ')), el('span', soles(p.monto), 'monto'));
+    cab.append(bloque(p.nombre, [hora(p.hora), p.medio === 'plin' && 'Plin', p.codigo && 'código ' + p.codigo, donde].filter(Boolean).join(' · ')), el('span', soles(p.monto), 'monto'));
     caja.append(cab);
     if (p.pedidoId) return caja;
     if (p.ajeno) { caja.append(boton(p.ignorado ? `Dejar de ignorar a ${p.nombre}` : 'Sí es de la pollería', () => enviar(p.ignorado ? 'dejarDeIgnorar' : 'ajeno', { pagoId:p.id }))); return caja; }

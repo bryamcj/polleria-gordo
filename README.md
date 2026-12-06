@@ -29,3 +29,6 @@ Cambios en una rama, revisión, y `main` como versión publicada.
 ## Licencia
 
 Copyright (C) 2026 bryamcj. GNU Affero General Public License, versión 3 o posterior (`AGPL-3.0-or-later`). Texto completo: archivo [`LICENSE`](LICENSE) y <https://www.gnu.org/licenses/agpl-3.0.html>. Sin garantía. La licencia cubre el código; no los nombres, logos ni diseños de cada negocio.
+
+## Celular de cobros (Android)
+Guía para conectar Yape y Plin: [docs/CELULAR_ANDROID.md](docs/CELULAR_ANDROID.md).

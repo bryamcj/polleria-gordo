@@ -5,7 +5,9 @@ const path = require('path');
 function leerNegocio(dir) {
   const n = JSON.parse(fs.readFileSync(path.join(dir, 'negocio.json'), 'utf8'));
   const tipo = n.logo.endsWith('.svg') ? 'image/svg+xml' : 'image/png';
-  n.logo = 'data:' + tipo + ';base64,' + fs.readFileSync(path.join(dir, n.logo)).toString('base64');
+  const incrustar = a => 'data:' + (a.endsWith('.svg') ? 'image/svg+xml' : 'image/png') + ';base64,' + fs.readFileSync(path.join(dir, a)).toString('base64');
+  n.icono = incrustar(n.icono || n.logo); // icono de la pestaña; si no hay, el mismo logo
+  n.logo = incrustar(n.logo);
   return n;
 }
 

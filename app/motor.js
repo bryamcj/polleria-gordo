@@ -68,11 +68,12 @@ const buscarPedido = id => estado.pedidos.find(q => q.id === id && !q.anulado) |
 
 const acciones = {
   senal() { estado.ultimaSenal = Date.now(); },
-  pago({ nombre, monto, codigo }) {
+  pago({ nombre, monto, codigo, medio }) {
     const m = redondo(Number(monto));
     if (!(m > 0 && m < 100000)) falla('Monto no válido');
     const pago = { id: sig++, nombre: String(nombre || 'Sin nombre').slice(0, 60), monto: m, hora: Date.now(), pedidoId: null };
     if (/^\d{3,6}$/.test(codigo)) pago.codigo = String(codigo);
+    if (medio === 'plin') pago.medio = 'plin';
     estado.pagos.push(pago);
     estado.ultimaSenal = Date.now();
     if (estado.ignorados.includes(pago.nombre.toLowerCase())) { pago.ajeno = true; pago.ignorado = true; return; }
@@ -184,10 +185,10 @@ const acciones = {
     const cierre = { id: 'cierre-' + f, fecha: f, hora: Date.now(), inicial: ini, ...r, esperado, contado: cont, diferencia: redondo(cont - esperado), porCobrar: redondo(cuentas().reduce((s, c) => s + c.total, 0)), responsable: String(responsable || '').trim().slice(0, 40) };
     estado.cierres = [...estado.cierres.filter(x => x.fecha !== f), cierre].sort((a, b) => a.fecha < b.fecha ? 1 : -1);
   },
-  aviso({ nombre, monto, codigo }) {
+  aviso({ nombre, monto, codigo, medio }) {
     // Un mismo aviso repetido en menos de 30 s no se duplica.
     if (estado.pagos.some(p => p.nombre === String(nombre).slice(0, 60) && p.monto === monto && p.codigo === codigo && Date.now() - p.hora < 30000)) return;
-    acciones.pago({ nombre, monto, codigo });
+    acciones.pago({ nombre, monto, codigo, medio });
   },
   ajeno({ pagoId }) {
     const pago = estado.pagos.find(p => p.id === pagoId);
