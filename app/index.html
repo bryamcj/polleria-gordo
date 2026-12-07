@@ -63,10 +63,14 @@
   .grupo .estados { display:flex; flex-wrap:wrap; gap:6px; }
   .filtros button { padding:8px 2px; font-size:13px; line-height:1.2; }
   #vistas-cocina .filtros button { font-size:15px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; padding:12px 4px; }
+  #revisar { margin:10px 0; } #revisar > summary { padding:12px; border-radius:10px; background:#fff3cf; border-left:6px solid var(--amarillo); color:var(--oscuro); font-size:15px; font-weight:700; }
+  #ignorados > summary, #simulacion > summary { font-size:12px; color:var(--suave); }
+  #simulacion { margin-top:14px; padding-top:8px; border-top:1px dashed #ddd; }
   #ajustes > summary { gap:10px; } #ajustes > summary > span:first-child { font-family:var(--titulo); letter-spacing:.5px; font-size:22px; font-weight:700; } #ajustes > summary > .suave { flex:1; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #ajustes[open] > summary { margin-bottom:4px; } #ajustes .opcion:first-of-type { border-top:0; }
   #ajustes details.suave { cursor:pointer; margin-top:4px; } #ajustes details.suave summary { cursor:pointer; }
   .opcion { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-top:1px solid #eee; }
+  .opcion[hidden] { display:none; }
   .opcion.vertical { flex-direction:column; align-items:stretch; gap:4px; }
   .interruptor { flex:none; position:relative; width:52px; height:30px; padding:0; border-radius:15px; border:0; background:#cfc9c3; transition:background .2s; }
   .interruptor::after { content:''; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:left .2s; box-shadow:0 1px 2px #0004; }
@@ -94,7 +98,7 @@
   .etiqueta { padding:3px 10px; border-radius:999px; font-size:13px; font-weight:600; white-space:nowrap; }
   .etiqueta.amarilla { background:var(--amarillo); color:var(--oscuro); } .etiqueta.verde { background:var(--verde); color:#fff; } .etiqueta.gris { background:var(--oscuro); color:#fff; } .etiqueta.tenue { background:#eee; color:var(--suave); }
   .pago { display:grid; gap:8px; margin:10px 0; padding:10px 10px 10px 14px; background:#fff; border:1px solid #eee; border-left:6px solid var(--c); border-radius:12px; --c:#9a948e; }
-  .pago.ok { --c:var(--verde); } .pago.atencion { --c:var(--amarillo); } .pago.ignorado { --c:#cfc9c3; opacity:.8; }
+  .pago.ok { --c:var(--verde); } .pago.atencion, .pago.revisar { --c:var(--amarillo); } .pago.ignorado { --c:#cfc9c3; opacity:.8; }
   .pago .cab { display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .pago .cab .monto { font-size:26px; }
   .pago button, .pago select { display:block; width:100%; min-height:46px; margin:0; padding:10px; font:inherit; text-align:center; text-align-last:center; border:1px solid #ddd; border-radius:10px; background:#fff; color:var(--texto); }
@@ -103,9 +107,34 @@
   .pago .mas { display:grid; gap:8px; } .pago .mas summary { padding:6px; text-align:center; list-style:none; color:var(--suave); font-size:14px; cursor:pointer; } .pago .mas[open] button { margin-top:6px; }
   summary { cursor:pointer; padding:10px 0; }
   .pendiente { background:var(--amarillo); color:var(--oscuro); border-radius:6px; padding:2px 8px; font-size:13px; white-space:nowrap; }
+  #bienvenida { position:fixed; inset:0; z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:var(--oscuro); overflow:hidden; transition:opacity .45s; }
+  #bienvenida.fuera { opacity:0; pointer-events:none; }
+  #bienvenida .nombre { position:relative; z-index:1; width:min(72vw,340px); height:auto; animation:entrar .7s ease-out both; }
+  #bienvenida .linea { width:min(40vw,160px); height:3px; border-radius:3px; background:var(--amarillo); animation:barra 1.2s ease-in-out infinite; transform-origin:left; }
+  /* Con mascota: el nombre arriba, la mascota de pie sobre un suelo rojo y rayos de la paleta detrás. */
+  #bienvenida.mascota { justify-content:flex-end; gap:0; }
+  #bienvenida.mascota .nombre { margin-bottom:4vh; animation:cae .7s .55s cubic-bezier(.3,1.5,.5,1) both; }
+  #bienvenida .escena { position:relative; width:min(62vw,300px,40vh); }
+  #bienvenida .escena svg.pollito { position:relative; z-index:1; display:block; width:100%; height:auto; transform-origin:50% 100%; animation:pop .6s .15s cubic-bezier(.3,1.5,.5,1) both, resp 2.6s .9s ease-in-out infinite; }
+  #bienvenida .rayos { position:absolute; left:50%; top:45%; width:300vmax; height:300vmax; margin:-150vmax 0 0 -150vmax; opacity:.45; animation:gira 40s linear infinite; }
+  #bienvenida .suelo { position:relative; z-index:1; width:100%; height:14vh; flex:none; background:var(--rojo); }
+  #bienvenida .brazoI { animation:salI 1.5s .8s ease-in-out infinite; }
+  #bienvenida .brazoD { animation:salD 1.5s .8s ease-in-out infinite; }
+  #bienvenida .parpado { opacity:0; animation:parp 3.6s 1.2s infinite; }
+  @keyframes entrar { from { opacity:0; transform:scale(.92); } to { opacity:1; transform:none; } }
+  @keyframes barra { 0% { transform:scaleX(.1); } 60% { transform:scaleX(1); } 100% { transform:scaleX(1); opacity:0; } }
+  @keyframes cae { from { opacity:0; transform:translateY(-60px); } to { opacity:1; transform:none; } }
+  @keyframes pop { 0% { transform:scale(.2,.05); } 60% { transform:scale(1.06,.94); } 100% { transform:none; } }
+  @keyframes resp { 0%,100% { transform:none; } 50% { transform:scale(1.012,.988); } }
+  @keyframes salI { 0%,100% { transform:rotate(-10deg); } 50% { transform:rotate(12deg); } }
+  @keyframes salD { 0%,100% { transform:rotate(12deg); } 50% { transform:rotate(-10deg); } }
+  @keyframes parp { 0%,92%,100% { opacity:0; } 94%,97% { opacity:1; } }
+  @keyframes gira { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce) { #bienvenida *, #bienvenida .escena svg.pollito { animation:none !important; } #bienvenida .parpado { opacity:0; } }
 </style>
 </head>
 <body>
+<div id="bienvenida" role="status" aria-label="Abriendo"><img class="nombre" id="logoBienvenida" alt=""><div class="linea"></div></div>
 <header><button id="conexion" aria-label="Estado del dispositivo" title="Estado del dispositivo"></button><img class="g" id="logo" alt=""><div id="negocio"></div><button id="sonido" role="switch" aria-checked="false" aria-label="Sonido y voz"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12"/><path class="mudo" d="M17 9l5 6M22 9l-5 6"/></svg><i></i></button></header>
 <main>
   <div class="card suave" id="demo" hidden>Demostración: los pagos son de ejemplo, cada equipo ve solo lo suyo y se borra al recargar.</div>
@@ -119,8 +148,12 @@
   <div id="estado" class="estado" hidden>Conectando…</div>
 
   <section id="cobros" hidden>
-    <details class="card flecha" id="ajustes" hidden>
-      <summary><span class="titulo-plegable">Avisos por voz</span><span class="suave" id="resumen-voz"></span></summary>
+    <details class="card flecha" id="ajustes">
+      <summary><span class="titulo-plegable">Avisos de pago</span><span class="suave" id="resumen-voz"></span></summary>
+      <div class="opcion" id="fila-push" hidden>
+        <div><strong>Avisos con la app cerrada</strong><div class="suave">Suena y vibra en este celular aunque la app esté cerrada o la pantalla apagada.</div></div>
+        <button type="button" role="switch" class="interruptor" id="push" aria-label="Avisos con la app cerrada" aria-checked="false"></button>
+      </div>
       <div class="opcion">
         <div><strong>Avisar todo pago que llegue</strong><div class="suave">Aunque ninguna cuenta lo espere. Los «ignorar» no suenan.</div></div>
         <button type="button" role="switch" class="interruptor" id="avisar-todo" aria-label="Avisar todo pago que llegue"></button>
@@ -194,6 +227,26 @@ let comandasVistas = null;
 for (const [k, v] of Object.entries(NEGOCIO.colores || {})) document.documentElement.style.setProperty('--' + k, v);
 document.title = NEGOCIO.nombre;
 $('#logo').src = NEGOCIO.logo; $('#logo').alt = NEGOCIO.altLogo || NEGOCIO.nombre;
+// Pantalla de bienvenida: el logo completo (y la mascota, si el negocio tiene) mientras llegan los datos.
+// Se ve como mínimo 0,9 s (2,2 s con mascota, para que alcance a saludar); tope 6 s por si no hay conexión; un toque la cierra.
+$('#logoBienvenida').src = NEGOCIO.logo; $('#logoBienvenida').alt = NEGOCIO.altLogo || NEGOCIO.nombre;
+if (NEGOCIO.mascota) {
+  const b = $('#bienvenida');
+  b.classList.add('mascota'); b.querySelector('.linea').remove();
+  const colores = ['--rojo', '--amarillo', '--verde'];
+  const rayos = Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12; return `<line x2="${(Math.cos(a) * 100).toFixed(1)}" y2="${(Math.sin(a) * 100).toFixed(1)}" style="stroke:var(${colores[i % 3]})" stroke-width="${i % 3 === 1 ? 3 : 2}" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`; }).join('');
+  b.insertAdjacentHTML('beforeend', `<div class="escena"><svg class="rayos" viewBox="-100 -100 200 200" aria-hidden="true">${rayos}</svg>${NEGOCIO.mascota}</div><div class="suelo"></div>`);
+  b.querySelector('.escena svg.pollito')?.setAttribute('aria-hidden', 'true');
+}
+const abierta = Date.now();
+let bienvenidaCerrada = false;
+function cerrarBienvenida(ahora) {
+  if (bienvenidaCerrada) return; bienvenidaCerrada = true;
+  const espera = ahora === true ? 0 : Math.max(0, (NEGOCIO.mascota ? 2200 : 900) - (Date.now() - abierta));
+  setTimeout(() => { const b = $('#bienvenida'); if (!b) return; b.classList.add('fuera'); setTimeout(() => b.remove(), 600); }, espera);
+}
+setTimeout(cerrarBienvenida, 6000);
+$('#bienvenida').addEventListener('click', () => { bienvenidaCerrada = false; cerrarBienvenida(true); });
 // Icono de la pestaña y de la pantalla de inicio: el mismo logo del encabezado sobre fondo oscuro.
 const dibujo = new Image();
 dibujo.onload = () => {
@@ -587,12 +640,14 @@ function pintar() {
   // Visibles: ya asociados, o que una cuenta abierta está esperando. El resto queda plegado.
   const cuentasAbiertas = cuentasPendientes();
   const loEspera = p => cuentasAbiertas.some(c => p.monto === c.total || (p.monto < c.total && (p.monto === c.cuota || c.esperados.includes(p.monto))));
-  const visible = p => !p.ajeno && (p.pedidoId || loEspera(p));
+  // Un pago que ninguna cuenta espera se queda a la vista 1 hora; después pasa a «Por revisar».
+  const reciente = p => datos.ahora - p.hora < 3600000;
+  const visible = p => !p.ajeno && (p.pedidoId || loEspera(p) || reciente(p));
   const tarjetaPago = p => {
     const de = datos.pedidos.find(q => q.id === p.pedidoId), exacta = cuentasAbiertas.filter(c => c.total === p.monto);
     const estado = p.ajeno ? 'ignorado' : p.pedidoId ? 'ok' : loEspera(p) ? 'atencion' : 'revisar';
     const caja = el('div', null, 'pago ' + estado);
-    const donde = p.pedidoId ? (de ? nombreDestino(de) : 'pedido #' + p.pedidoId) : p.ajeno ? 'no es de la pollería' : loEspera(p) ? 'elige a qué mesa corresponde' : 'ninguna cuenta lo espera';
+    const donde = p.pedidoId ? (de ? nombreDestino(de) : 'pedido #' + p.pedidoId) : p.ajeno ? 'no es de la pollería' : loEspera(p) ? 'elige a qué mesa corresponde' : reciente(p) ? 'sin cuenta · pasa a «Por revisar» en 1 h' : 'ninguna cuenta lo espera';
     const cab = el('div', null, 'cab');
     cab.append(bloque(p.nombre, [hora(p.hora), p.medio === 'plin' && 'Plin', p.codigo && 'código ' + p.codigo, donde].filter(Boolean).join(' · ')), el('span', soles(p.monto), 'monto'));
     caja.append(cab);
@@ -618,19 +673,19 @@ function pintar() {
     $(resumen).hidden = !ps.length && !vacio;
   };
   // Solo se redibuja si cambió algo, para que la lista desplegable no se cierre sola.
-  const huella = JSON.stringify([datos.pagos, cuentasAbiertas, filtroCobros]);
+  const huella = JSON.stringify([datos.pagos, cuentasAbiertas, filtroCobros, datos.pagos.filter(reciente).map(p => p.id)]);
   if (huella !== huellaPagos) {
     huellaPagos = huella;
     const pasa = p => { const q = p.pedidoId && datos.pedidos.find(x => x.id === p.pedidoId); return !q || destinoOk(filtroCobros, q.mesa); };
     $('#pagos').replaceChildren(...lista(p => visible(p) && pasa(p)).map(tarjetaPago));
     if (!lista(p => visible(p) && pasa(p)).length) $('#pagos').append(el('div', datos.pagos.length ? 'Ningún pago espera una cuenta ahora.' : 'Todavía no hay pagos.', 'suave'));
     const porRevisar = lista(p => !p.ajeno && !visible(p)), ignorados = lista(p => p.ajeno);
-    $('#revisar summary').textContent = `Por revisar (${porRevisar.length}): pagos que ninguna cuenta espera`;
+    $('#revisar summary').textContent = `Por revisar (${porRevisar.length}) · pagos sin cuenta`;
     $('#ignorados summary').textContent = `Ignorados (${ignorados.length}): no son de la pollería`;
     pintarZona('#pagos-revisar', '#revisar', porRevisar);
     pintarZona('#pagos-ignorados', '#ignorados', ignorados);
   }
-  document.querySelector('nav [data-v=cobros]').dataset.n = lista(p => !p.ajeno && !p.pedidoId && loEspera(p)).length || '';
+  document.querySelector('nav [data-v=cobros]').dataset.n = lista(p => !p.ajeno && !p.pedidoId && (loEspera(p) || reciente(p))).length || '';
 
   pintarPedidos();
 
@@ -677,6 +732,7 @@ $('#c-cerrar').onclick = async () => { await enviar('cierre', { inicial:$('#c-in
 
 function recibir(nuevo) {
   const primera = !datos;
+  cerrarBienvenida();
   datos = JSON.parse(JSON.stringify(nuevo));
   if (vistos) datos.pagos.filter(p => !vistos.has(p.id) && !p.ajeno && (avisarTodo() || p.pedidoId || datos.cuentas.some(c => p.monto <= c.total))).forEach(p => { avisar(p); if (p.pedidoId) mostrar(`Pagado: ${nombreDestino(datos.pedidos.find(q => q.id === p.pedidoId) || datos.pagos[0])} · ${quienPago(p)}`, true); });
   vistos = new Set(datos.pagos.map(p => p.id));
@@ -698,16 +754,42 @@ const avisarTodo = () => localStorage.getItem('avisarTodo') !== 'no';
 $('#avisar-todo').setAttribute('aria-checked', String(avisarTodo())); resumenVoz();
 $('#avisar-todo').onclick = () => { localStorage.setItem('avisarTodo', avisarTodo() ? 'no' : 'si'); $('#avisar-todo').setAttribute('aria-checked', String(avisarTodo())); resumenVoz(); mostrar(avisarTodo() ? 'Avisará todo pago que llegue' : 'Solo avisará pagos que una cuenta espera', true); };
 const sonidoDeseado = () => localStorage.getItem('sonido') !== 'no';
-function abrirAudio() { if (!audio) { audio = new AudioContext(); listarVoces(); } audio.resume?.(); $('#ajustes').hidden = false; }
+function abrirAudio() { if (!audio) { audio = new AudioContext(); listarVoces(); } audio.resume?.(); }
 $('#sonido').setAttribute('aria-checked', String(sonidoDeseado()));
-$('#ajustes').hidden = !sonidoDeseado();
 addEventListener('pointerdown', () => { if (sonidoDeseado()) abrirAudio(); }, { capture:true });
 addEventListener('keydown', () => { if (sonidoDeseado()) abrirAudio(); }, { capture:true });
 $('#sonido').onclick = () => {
-  if (sonidoDeseado()) { localStorage.setItem('sonido', 'no'); audio?.close(); audio = null; window.speechSynthesis?.cancel(); $('#sonido').setAttribute('aria-checked', 'false'); $('#ajustes').hidden = true; return; }
+  if (sonidoDeseado()) { localStorage.setItem('sonido', 'no'); audio?.close(); audio = null; window.speechSynthesis?.cancel(); $('#sonido').setAttribute('aria-checked', 'false'); return; }
   localStorage.setItem('sonido', 'si'); abrirAudio(); $('#sonido').setAttribute('aria-checked', 'true'); mostrar('Sonido y voz activados', true); probar();
 };
 $('#probar').onclick = probar;
+// Avisos push: llegan con la app cerrada (solo en la versión de la nube, con las claves VAPID configuradas).
+const clavePush = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+async function estadoPush() {
+  if (MODO !== 'nube' || !('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return;
+  try {
+    const r = await fetch('/api/push/clave'); if (!r.ok) return;
+    $('#fila-push').hidden = false;
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    $('#push').setAttribute('aria-checked', String(Boolean(sub) && Notification.permission === 'granted'));
+  } catch (e) {}
+}
+$('#push').onclick = async () => {
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { await fetch('/api/push/baja', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ endpoint:sub.endpoint }) }); await sub.unsubscribe(); mostrar('Avisos con la app cerrada desactivados', true); }
+    else {
+      if (await Notification.requestPermission() !== 'granted') { mostrar('Este equipo tiene las notificaciones bloqueadas. Actívalas en los ajustes del navegador para esta página.'); return; }
+      const clave = await fetch('/api/push/clave'); if (!clave.ok) { mostrar('Los avisos con la app cerrada no están configurados en este servidor.'); return; }
+      const nueva = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:clavePush(await clave.text()) });
+      const r = await fetch('/api/push/suscribir', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(nueva.toJSON()) });
+      if (!r.ok) throw new Error(await r.text());
+      mostrar('Avisos con la app cerrada activados en este equipo', true);
+    }
+  } catch (e) { mostrar('No se pudieron cambiar los avisos: ' + e.message); }
+  estadoPush();
+};
+estadoPush();
 $('#voz').onchange = e => { localStorage.setItem('voz', e.target.value); resumenVoz(); probar(); };
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = listarVoces;
 $('#simular').onclick = () => enviar('pago', { nombre:$('#nombre').value, monto:$('#monto').value });

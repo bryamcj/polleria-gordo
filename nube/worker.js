@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { enviarAHoja } from './hoja.js';
+import { SW, hayPush, enviarPush, guardarSuscripcion, quitarSuscripcion } from './push.js';
 // Receptor en Cloudflare Workers + D1. Sin las dos claves configuradas no sirve nada.
 const texto = (t, status = 200, extra = {}) => new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra } });
 
@@ -34,7 +35,9 @@ const SALIDA = /\b(enviaste|yapeaste|pagaste|plineaste|transferiste|compraste|re
 
 // Solo pagos recibidos, por Yape o por Plin. Se guardan nombre, monto, medio y (Yape) el código de seguridad.
 export function leerAviso(mensaje) {
-  const t = String(mensaje || '').replace(/\s+/g, ' ').trim();
+  // BBVA manda el título «¡Recibiste un Plin! 💸» y luego «NOMBRE te plineó S/1 .»: se quita el título y los emojis para no confundirlo con el nombre.
+  const t = String(mensaje || '').replace(/\p{Extended_Pictographic}|️/gu, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/^[¡!\s]*recibiste un plin\s*[!.:]+\s*/i, '');
   if (!t || SALIDA.test(t)) return null;
   const codigo = t.match(/c[oó]d(?:\.|igo)? de seguridad es:?\s*(\d{3,6})/i);
   const medio = /plin/i.test(t) && !/yape/i.test(t) ? 'plin' : 'yape';
@@ -64,9 +67,15 @@ export default function crearReceptor({ carta, html, crearMotor }) {
       const motor = crearMotor(carta, JSON.parse(fila.datos));
       motor.acciones[accion](cuerpo);
       const r = await db.prepare('UPDATE estado SET version = version + 1, datos = ?1 WHERE id = 1 AND version = ?2').bind(JSON.stringify(motor.guardar()), fila.version).run();
-      if (r.meta.changes === 1) { if (ctx && env) ctx.waitUntil(enviarAHoja(env, motor.foto(), Date.now() - 36 * 3600000)); return; }
+      if (r.meta.changes === 1) { if (ctx && env) ctx.waitUntil(enviarAHoja(env, motor.foto(), Date.now() - 36 * 3600000)); return motor.foto(); }
     }
     throw new Error('Hay muchos cambios a la vez. Intenta de nuevo.');
+  }
+
+  // Si el pago recién guardado no es de alguien ignorado, avisa a los celulares suscritos (suena con la app cerrada).
+  function avisarPago(foto, env, ctx, origen) {
+    const ultimo = foto && [...foto.pagos].sort((a, b) => b.hora - a.hora)[0];
+    if (ultimo && !ultimo.ajeno && Date.now() - ultimo.hora < 20000 && ctx) ctx.waitUntil(enviarPush(env, origen));
   }
 
   return {
@@ -93,11 +102,11 @@ export default function crearReceptor({ carta, html, crearMotor }) {
           if (!String(crudo || '').trim()) return texto('Señal recibida (sin aviso de pago)'); // atajo tocado a mano: sirve de prueba
           const aviso = leerAviso(crudo);
           if (!aviso) return texto('Ignorado: no se reconoció como un yapeo o plin recibido.', 422);
-          await aplicar(env.DB, 'aviso', aviso, env, ctx);
+          avisarPago(await aplicar(env.DB, 'aviso', aviso, env, ctx), env, ctx, url.origin);
           return texto(`Recibido: S/ ${aviso.monto.toFixed(2)}`);
         }
         if (req.method === 'GET' && url.pathname === '/sw.js') { // sin datos: Chrome lo pide para ofrecer «Instalar aplicación»
-          return new Response("self.addEventListener('fetch', () => {});", { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
+          return new Response(SW, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
         }
         const esperado = await permiso(env.CLAVE_VER);
         const enlace = url.searchParams.get('k');
@@ -118,10 +127,17 @@ export default function crearReceptor({ carta, html, crearMotor }) {
           const res = await enviarAHoja(env, motor.foto(), 0);
           return Response.json(res, { status: res.ok ? 200 : res.omitido ? 503 : 502, headers: { 'Cache-Control': 'no-store' } });
         }
+        if (url.pathname === '/api/push/clave' && req.method === 'GET') return hayPush(env) ? texto(env.VAPID_PUB) : texto('Los avisos con la app cerrada no están configurados.', 503);
+        if (req.method === 'POST' && (url.pathname === '/api/push/suscribir' || url.pathname === '/api/push/baja') && esJson && (!req.headers.get('Origin') || req.headers.get('Origin') === url.origin)) {
+          const cuerpo = await leerCuerpo();
+          if (url.pathname === '/api/push/suscribir') await guardarSuscripcion(env.DB, cuerpo); else await quitarSuscripcion(env.DB, cuerpo.endpoint);
+          return new Response(null, { status: 204 });
+        }
         const accion = url.pathname.startsWith('/api/') && url.pathname.slice(5);
         const origen = req.headers.get('Origin');
         if (req.method === 'POST' && ['senal', 'pago', 'pedido', 'asociar', 'ajeno', 'deshacer', 'cobrar', 'efectivo', 'cocina', 'anular', 'dividir', 'esperar', 'ignorarRemitente', 'dejarDeIgnorar', 'tarjeta', 'gasto', 'quitarGasto', 'cierre', 'cambiar'].includes(accion) && esJson && (!origen || origen === url.origin)) {
-          await aplicar(env.DB, accion, await leerCuerpo(), env, ctx);
+          const foto = await aplicar(env.DB, accion, await leerCuerpo(), env, ctx);
+          if (accion === 'pago') avisarPago(foto, env, ctx, url.origin); // pago de ejemplo: sirve para probar los avisos
           return new Response(null, { status: 204 });
         }
         return texto('No encontrado.', 404);

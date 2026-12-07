@@ -8,6 +8,8 @@ function leerNegocio(dir) {
   const incrustar = a => 'data:' + (a.endsWith('.svg') ? 'image/svg+xml' : 'image/png') + ';base64,' + fs.readFileSync(path.join(dir, a)).toString('base64');
   n.icono = incrustar(n.icono || n.logo); // icono de la pestaña; si no hay, el mismo logo
   n.logo = incrustar(n.logo);
+  // Mascota animada opcional para la bienvenida: SVG en línea con grupos .brazoI, .brazoD y .parpado.
+  if (n.mascota) n.mascota = fs.readFileSync(path.join(dir, n.mascota), 'utf8');
   return n;
 }
 
