@@ -20,9 +20,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - run: gradle -p android assembleDebug
+      - name: Compilar y firmar
+        env:
+          FIRMA_P12: ${{ secrets.FIRMA_P12 }}
+          FIRMA_CLAVE: ${{ secrets.FIRMA_CLAVE }}
+        run: |
+          if [ -n "$FIRMA_P12" ]; then
+            echo "$FIRMA_P12" | base64 -d > "$RUNNER_TEMP/firma.p12"
+            export FIRMA_ARCHIVO="$RUNNER_TEMP/firma.p12"
+          fi
+          gradle -p android assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: avisos-el-gordo
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
           retention-days: 30
