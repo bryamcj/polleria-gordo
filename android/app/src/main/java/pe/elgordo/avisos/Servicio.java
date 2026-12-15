@@ -63,7 +63,7 @@ public class Servicio extends Service {
                 desconectado = 0;
                 estado = "Leyendo avisos";
                 if (Ajustes.enviar(this) && Ajustes.configurado(this)) {
-                    int codigo = Red.post(this, "/api/latido?cada=1", "");
+                    int codigo = Red.post(this, "/api/latido?cada=1", "", "");
                     if (codigo >= 200 && codigo < 300) estado = "Conectado";
                     else estado = codigo == 401 ? "Clave de envío incorrecta" : "Sin conexión con el servidor";
                 }

@@ -44,11 +44,12 @@ export function leerAviso(mensaje) {
   // Yape: «Yape! NOMBRE te envió un pago por S/ 10»
   const quien = t.match(/^(?:.*(?:Yape!|Confirmaci[oó]n de [Pp]ago:?))?\s*(.+?) te (?:envi[oó]|yape[oó])/i);
   const monto = t.match(new RegExp('te (?:envi[oó]|yape[oó]).*?' + MONTO, 'i'));
-  if (quien && monto) return { nombre: quien[1].trim(), monto: numero(monto[1]), medio, ...(codigo && { codigo: codigo[1] }) };
+  const valido = n => n > 0 && n < 100000; // un monto imposible no es un pago: se responde 422 y el celular lo descarta
+  if (quien && monto) return !valido(numero(monto[1])) ? null : { nombre: quien[1].trim(), monto: numero(monto[1]), medio, ...(codigo && { codigo: codigo[1] }) };
   // Plin (cada banco lo redacta distinto): «Recibiste un Plin de S/ 10 de NOMBRE», «NOMBRE te plineó S/ 10», «Te plinearon S/ 10»
   if (!/plin|recibiste|te (?:enviaron|transfirieron|abonaron)/i.test(t)) return null;
   const m = t.match(new RegExp(MONTO, 'i'));
-  if (!m) return null;
+  if (!m || !valido(numero(m[1]))) return null;
   const nom = t.match(/^(.+?) te (?:plineo|plineó|plinearon|transfiri[oó]|envi[oó])/i)
     || t.match(/\b(?:de|desde)\s+([A-ZÁÉÍÓÚÑ][^.,;:\d]{2,50}?)(?=\s+(?:por|a trav[eé]s|v[ií]a|el|con|S\/)|[.,;]|$)/);
   return { nombre: (nom ? nom[1] : 'Plin').trim(), monto: numero(m[1]), medio: 'plin' };
@@ -65,9 +66,9 @@ export default function crearReceptor({ carta, html, crearMotor }) {
     for (let i = 0; i < 5; i++) {
       const fila = await cargar(db);
       const motor = crearMotor(carta, JSON.parse(fila.datos));
-      motor.acciones[accion](cuerpo);
+      const hecho = motor.acciones[accion](cuerpo);
       const r = await db.prepare('UPDATE estado SET version = version + 1, datos = ?1 WHERE id = 1 AND version = ?2').bind(JSON.stringify(motor.guardar()), fila.version).run();
-      if (r.meta.changes === 1) { if (ctx && env) ctx.waitUntil(enviarAHoja(env, motor.foto(), Date.now() - 36 * 3600000)); return motor.foto(); }
+      if (r.meta.changes === 1) { if (ctx && env) ctx.waitUntil(enviarAHoja(env, motor.foto(), Date.now() - 36 * 3600000)); return { ...motor.foto(), repetido: hecho === false }; }
     }
     throw new Error('Hay muchos cambios a la vez. Intenta de nuevo.');
   }
@@ -102,7 +103,9 @@ export default function crearReceptor({ carta, html, crearMotor }) {
           if (!String(crudo || '').trim()) return texto('Señal recibida (sin aviso de pago)'); // atajo tocado a mano: sirve de prueba
           const aviso = leerAviso(crudo);
           if (!aviso) return texto('Ignorado: no se reconoció como un yapeo o plin recibido.', 422);
-          avisarPago(await aplicar(env.DB, 'aviso', aviso, env, ctx), env, ctx, url.origin);
+          const ref = req.headers.get('X-Aviso') || '';
+          const foto = await aplicar(env.DB, 'aviso', { ...aviso, ...(/^[0-9a-f]{16,64}$/.test(ref) && { ref }) }, env, ctx);
+          if (!foto.repetido) avisarPago(foto, env, ctx, url.origin); // un reenvío no vuelve a sonar
           return texto(`Recibido: S/ ${aviso.monto.toFixed(2)}`);
         }
         if (req.method === 'GET' && url.pathname === '/sw.js') { // sin datos: Chrome lo pide para ofrecer «Instalar aplicación»

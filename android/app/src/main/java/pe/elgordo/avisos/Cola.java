@@ -3,6 +3,9 @@ package pe.elgordo.avisos;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -20,7 +23,7 @@ import org.json.JSONObject;
 final class Cola {
     private static final ScheduledExecutorService HILO = Executors.newSingleThreadScheduledExecutor();
     private static final long CADUCA_MS = 24 * 3600 * 1000L;
-    private static final int MAXIMO = 200, VISTOS = 100;
+    private static final int MAXIMO = 200, VISTOS = 100, RECHAZOS = 6;
     private static boolean reintentoPendiente;
     private static int fallos;
 
@@ -71,14 +74,25 @@ final class Cola {
     private static void vaciar(Context c) {
         if (!Ajustes.configurado(c)) return;
         JSONObject p;
+        int rechazados = 0;
         while ((p = primero(c)) != null) {
             String id = p.optString("id");
             if (System.currentTimeMillis() - p.optLong("hora") > CADUCA_MS) { quitar(c, id); continue; }
-            int codigo = Red.post(c, "/api/notificacion?cada=1", p.optString("texto"));
+            int codigo = Red.post(c, "/api/notificacion?cada=1", p.optString("texto"), referencia(id));
             String hora = new SimpleDateFormat("dd/MM HH:mm:ss", Locale.US).format(new Date());
             if (codigo >= 200 && codigo < 300) Ajustes.anotar(c, "ultimoPago", hora + " enviado");
             else if (codigo == 422) Ajustes.anotar(c, "ultimoPago", hora + " no era un pago recibido");
-            else {
+            else if (codigo == 400 || codigo == 413) {
+                // El servidor rechaza este aviso en particular: no debe detener a los que vienen detrás.
+                if (rechazar(c, id) < RECHAZOS) {
+                    Ajustes.anotar(c, "ultimoPago", hora + " rechazado (error " + codigo + "), se reintenta");
+                    if (++rechazados < pendientes(c)) continue;
+                    reintentar(c);
+                    return;
+                }
+                Ajustes.anotar(c, "ultimoPago", hora + " descartado: el servidor lo rechazó " + RECHAZOS + " veces");
+            } else {
+                // Sin conexión, clave equivocada o servidor caído: fallarían todos, se espera.
                 Ajustes.anotar(c, "ultimoPago", hora + " sin enviar (" + (codigo == 0 ? "sin conexión" : "error " + codigo) + "), se reintenta");
                 reintentar(c);
                 return;
@@ -86,6 +100,32 @@ final class Cola {
             fallos = 0;
             quitar(c, id);
         }
+    }
+
+    /** Pasa el aviso rechazado al final de la fila y devuelve cuántas veces lo ha sido. */
+    private static synchronized int rechazar(Context c, String id) {
+        JSONArray pagos = lista(c, "pagos");
+        for (int i = 0; i < pagos.length(); i++) {
+            JSONObject p = pagos.optJSONObject(i);
+            if (p == null || !id.equals(p.optString("id"))) continue;
+            int veces = p.optInt("rechazos") + 1;
+            try { p.put("rechazos", veces); } catch (JSONException e) { return RECHAZOS; }
+            pagos.remove(i);
+            pagos.put(p);
+            disco(c).edit().putString("pagos", pagos.toString()).commit();
+            return veces;
+        }
+        return RECHAZOS;
+    }
+
+    /** Identifica la notificación ante el servidor sin mandar su contenido dos veces. */
+    private static String referencia(String id) {
+        try {
+            StringBuilder s = new StringBuilder();
+            byte[] h = MessageDigest.getInstance("SHA-256").digest(id.getBytes(StandardCharsets.UTF_8));
+            for (int i = 0; i < 16; i++) s.append(String.format(Locale.US, "%02x", h[i] & 0xff));
+            return s.toString();
+        } catch (NoSuchAlgorithmException e) { return ""; }
     }
 
     private static void reintentar(Context c) {
