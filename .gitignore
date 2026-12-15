@@ -4,3 +4,7 @@ negocios/*
 .env
 .dev.vars
 node_modules/
+android/.gradle/
+android/**/build/
+*.apk
+*.jks
