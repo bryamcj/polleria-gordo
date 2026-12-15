@@ -76,7 +76,7 @@ export default function crearReceptor({ carta, html, crearMotor }) {
   // Si el pago recién guardado no es de alguien ignorado, avisa a los celulares suscritos (suena con la app cerrada).
   function avisarPago(foto, env, ctx, origen) {
     const ultimo = foto && [...foto.pagos].sort((a, b) => b.hora - a.hora)[0];
-    if (ultimo && !ultimo.ajeno && Date.now() - ultimo.hora < 20000 && ctx) ctx.waitUntil(enviarPush(env, origen));
+    if (ultimo && !ultimo.ajeno && Date.now() - ultimo.hora < 20000 && ctx) ctx.waitUntil(enviarPush(env, origen, ultimo));
   }
 
   return {
